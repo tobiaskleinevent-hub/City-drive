@@ -17,7 +17,7 @@ body.touchDrive #mobileDrive{display:block;position:fixed;inset:0;pointer-events
 #mobileDrive button span{font-size:10px;letter-spacing:1px}#mobileDrive button[data-drive="KeyW"]{background:#1b5039e8}#mobileDrive button[data-drive="KeyS"]{background:#642b35e8}#mobileDrive button.held{background:#527ba8;border-color:#fff;transform:translateY(2px);box-shadow:inset 0 2px 8px #0008}#mobileDrive button[data-drive="KeyW"].held{background:#31955c}#mobileDrive button[data-drive="KeyS"].held{background:#b34c55}
 body.touchDrive #hint,body.touchDrive #modelTools{display:none}body.touchDrive #top{top:8px;left:12px;max-width:45vw;font-size:10px}body.touchDrive h1{font-size:15px;letter-spacing:1px}body.touchDrive #top p{margin:2px 0}body.touchDrive #buttons{top:8px;right:10px;max-width:54vw;gap:3px;z-index:6}body.touchDrive #buttons button{padding:5px 7px;font-size:11px;min-height:28px}body.touchDrive #audioStatus{font-size:9px;padding:2px}body.touchDrive #mapPanel{width:82px;right:10px;top:106px}body.touchDrive #msg{top:85px;left:12px;font-size:10px;max-width:40vw}body.touchDrive #dash{bottom:max(10px,env(safe-area-inset-bottom));width:min(310px,42vw);padding:6px;gap:4px;border-radius:12px}body.touchDrive #dash small{font-size:9px}body.touchDrive #speed{font-size:32px}body.touchDrive #mode{font-size:10px;letter-spacing:0}body.touchDrive #timer{font-size:16px}body.touchDrive #dash .bar{margin:3px 0;height:4px}body.touchDrive #launchStatus{font-size:12px;padding:7px 12px}
 @media (orientation:portrait){body.touchDrive #dash{bottom:calc(118px + env(safe-area-inset-bottom));width:min(340px,90vw)}body.touchDrive #mapPanel{top:132px}body.touchDrive #mobileDrive button{width:64px;height:80px}}
-</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="top"><h1>BMW CITY DRIVE</h1><p>i4 M50 · 544 pk · SAKURA ARCHIPELAGO · FICTIEVE OPEN WERELD</p><p id="zone">SAKURA CITY · OPEN WORLD</p></div><div id="buttons"><button data-mode="0">ECO PRO</button><button data-mode="1" class="active">COMFORT</button><button data-mode="2">SPORT</button><button data-mode="3">SPORT BOOST</button><button id="test">Testbaan (T)</button><button id="cam">Camera (C)</button><button id="audioStatus" type="button" aria-label="BMW geluid activeren of herstellen">🔊 Geluid aan</button></div><div id="mapPanel"><div id="mapHeader"><span>▦ NAVIGATION</span><button id="mapReset" title="Volg auto">Centreer</button></div><canvas id="map" width="300" height="300"></canvas><div id="mapHelp">Sleep kaart · Scroll zoom</div></div><div id="msg"></div><details id="modelTools" open><summary>3D-model (GLB)</summary><button id="pickModel">GLB openen</button><button id="flipModel" disabled>180° draaien</button><button id="clearModel" disabled>Origineel</button><input id="modelFile" type="file" accept=".glb,model/gltf-binary"><span id="modelStatus" role="status">BMW-model wordt voorbereid…</span><small id="modelCredit">Model: BMW i4 M50, aangeleverd als bmw-i4-m50.zip. Eerdere modelreferentie: MattDoesBlender / Sketchfab.</small></details><div id="launchStatus" role="status" hidden></div><div id="hint">W / ↑ Gas<br>S / ↓ Rem / achteruit<br>A D / ← → Sturen<br>Spatie: rem (geen achteruit)<br>1–4: rijmodus<br>R: reset · C: camera<br>Rechtermuisknop slepen: rondkijken<br>Dubbelklik: camera centreren<br>Kaart: slepen / scrollen</div><div id="dash"><div><div id="mode">COMFORT</div><small id="gear">D · READY</small><div class="bar" id="gasbar"><i></i></div><small>POWER</small><div class="bar" id="brakebar"><i></i></div><small>REGEN / BRAKE</small></div><div><div id="speed">0</div><small>km/h</small></div><div><small>0–100 km/u</small><h2 id="timer" style="margin:7px 0;font-variant-numeric:tabular-nums">—</h2><small id="timerhint">Virtuele acceleratiemeting</small></div></div><div id="mobileDrive" aria-label="Mobiele besturing"><div class="touchCluster" id="touchSteer"><button type="button" data-drive="KeyA" aria-label="Links sturen">◀<span>LINKS</span></button><button type="button" data-drive="KeyD" aria-label="Rechts sturen">▶<span>RECHTS</span></button></div><div class="touchCluster" id="touchPedals"><button type="button" data-drive="KeyS" aria-label="Rem en achteruit">▮<span>REM / R</span></button><button type="button" data-drive="KeyW" aria-label="Gas">▲<span>GAS</span></button></div></div><div id="err"></div><script type="module">
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="top"><h1>BMW CITY DRIVE</h1><p>i4 M50 · 544 pk · SAKURA ARCHIPELAGO · FICTIEVE OPEN WERELD</p><p id="zone">SAKURA CITY · OPEN WORLD</p></div><div id="buttons"><button data-mode="0">ECO PRO</button><button data-mode="1" class="active">COMFORT</button><button data-mode="2">SPORT</button><button data-mode="3">SPORT BOOST</button><button id="test">Testbaan (T)</button><button id="cam">Camera (C)</button><span id="audioStatus" role="status">Audio automatisch</span></div><div id="mapPanel"><div id="mapHeader"><span>▦ NAVIGATION</span><button id="mapReset" title="Volg auto">Centreer</button></div><canvas id="map" width="300" height="300"></canvas><div id="mapHelp">Sleep kaart · Scroll zoom</div></div><div id="msg"></div><details id="modelTools" open><summary>3D-model (GLB)</summary><button id="pickModel">GLB openen</button><button id="flipModel" disabled>180° draaien</button><button id="clearModel" disabled>Origineel</button><input id="modelFile" type="file" accept=".glb,model/gltf-binary"><span id="modelStatus" role="status">BMW-model wordt voorbereid…</span><small id="modelCredit">Model: BMW i4 M50, aangeleverd als bmw-i4-m50.zip. Eerdere modelreferentie: MattDoesBlender / Sketchfab.</small></details><div id="launchStatus" role="status" hidden></div><div id="hint">W / ↑ Gas<br>S / ↓ Rem / achteruit<br>A D / ← → Sturen<br>Spatie: rem (geen achteruit)<br>1–4: rijmodus<br>R: reset · C: camera<br>Rechtermuisknop slepen: rondkijken<br>Dubbelklik: camera centreren<br>Kaart: slepen / scrollen</div><div id="dash"><div><div id="mode">COMFORT</div><small id="gear">D · READY</small><div class="bar" id="gasbar"><i></i></div><small>POWER</small><div class="bar" id="brakebar"><i></i></div><small>REGEN / BRAKE</small></div><div><div id="speed">0</div><small>km/h</small></div><div><small>0–100 km/u</small><h2 id="timer" style="margin:7px 0;font-variant-numeric:tabular-nums">—</h2><small id="timerhint">Virtuele acceleratiemeting</small></div></div><div id="mobileDrive" aria-label="Mobiele besturing"><div class="touchCluster" id="touchSteer"><button type="button" data-drive="KeyA" aria-label="Links sturen">◀<span>LINKS</span></button><button type="button" data-drive="KeyD" aria-label="Rechts sturen">▶<span>RECHTS</span></button></div><div class="touchCluster" id="touchPedals"><button type="button" data-drive="KeyS" aria-label="Rem en achteruit">▮<span>REM / R</span></button><button type="button" data-drive="KeyW" aria-label="Gas">▲<span>GAS</span></button></div></div><div id="err"></div><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s);
 const range=(start,end,step=1)=>Array.from({length:Math.max(0,Math.ceil((end-start)/step))},(_,i)=>start+i*step);
@@ -365,40 +365,27 @@ const embeddedEVAudio = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAACO5tb292AAAAbG1
 let audio=null,master=null,evBuffer=null,loadSmooth=0,nextSound=0,decodeJob=null;
 const soundVolumes=[0,.55,1,1];
 function soundStatus(){
- const el=$('#audioStatus');
- el.textContent=audio&&audio.state==='running'&&evBuffer?'🔊 Geluid actief':decodeJob?'Audio laden…':'🔊 Geluid aan';
- el.setAttribute('aria-label','BMW geluid activeren of herstellen');
+ $('#audioStatus').textContent=evBuffer?'BMW-audio actief':decodeJob?'Audio laden…':'Audio automatisch';
 }
 function startAudio(){
  try{
-  if(!audio||audio.state==='closed'){
+  if(!audio){
    const AC=window.AudioContext||window.webkitAudioContext;
    if(!AC)throw new Error('Web Audio wordt niet ondersteund');
    audio=new AC();master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
-   audio.addEventListener('statechange',()=>{nextSound=audio.currentTime;soundStatus();});
   }
-  if(audio.state!=='running'){
-   audio.resume().then(soundStatus).catch(()=>{soundStatus();});
-   try{
-    const unlock=audio.createBufferSource();
-    unlock.buffer=audio.createBuffer(1,1,audio.sampleRate);
-    unlock.connect(audio.destination);unlock.onended=()=>unlock.disconnect();unlock.start(0);
-   }catch(_){}
-  }
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
   if(!evBuffer&&!decodeJob){
    const bytes=Uint8Array.from(atob(embeddedEVAudio),c=>c.charCodeAt(0));
    decodeJob=audio.decodeAudioData(bytes.buffer).then(buffer=>{
     if(buffer.duration<.4)throw new Error('Opname te kort');
     evBuffer=buffer;nextSound=audio.currentTime;decodeJob=null;soundStatus();
-   }).catch(e=>{decodeJob=null;$('#audioStatus').textContent='Audiofout · probeer opnieuw';console.error(e)});
+   }).catch(e=>{decodeJob=null;$('#audioStatus').textContent='Audiofout';console.error(e)});
+   soundStatus();
   }
-  soundStatus();
  }catch(e){$('#audioStatus').textContent='Geluid niet beschikbaar';console.error(e)}
 }
-addEventListener('pointerdown',startAudio,{passive:true,capture:true});
-addEventListener('pointerup',startAudio,{passive:true,capture:true});
-addEventListener('touchend',startAudio,{passive:true,capture:true});
-addEventListener('click',startAudio,{capture:true});
+addEventListener('pointerdown',startAudio,{passive:true});
 addEventListener('keydown',startAudio);
 function playEVFragment(t,v){
  const src=audio.createBufferSource(),env=audio.createGain();
