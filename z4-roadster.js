@@ -211,110 +211,63 @@ function addRoadNoise(context,destination){
  return {filter,gain};
 }
 
-// Bake a phase-aligned overlap into each recording once, rather than jumping at the loop boundary.
-function seamlessZ4Loop(context, input, reference) {
- const n=input.length,sr=input.sampleRate;
- const base=Math.min(Math.round(sr*.14),Math.floor(n*.23));
- if(base<32)return input;
- const probe=input.getChannelData(0);
- // A four-stroke inline six has three firing pulses per crank revolution.
- const search=Math.min(Math.round(sr*60/(Math.max(500,reference)*3)*2),Math.floor(base*.25));
- let overlap=base,best=-Infinity;
- for(let k=base-search;k<=base+search;k+=Math.max(1,Math.floor(sr/12000))){
-  if(k<16||k*2>=n)continue;
-  let xy=0,xx=0,yy=0;
-  for(let j=0;j<k;j+=Math.max(1,Math.floor(sr/6000))){
-   const a=probe[j],b=probe[n-k+j];xy+=a*b;xx+=a*a;yy+=b*b;
-  }
-  const score=xy/Math.sqrt(Math.max(1e-20,xx*yy));
-  if(score>best){best=score;overlap=k;}
- }
- const length=n-overlap;
- const result=context.createBuffer(input.numberOfChannels,length,sr);
- for(let c=0;c<input.numberOfChannels;c++){
-  const src=input.getChannelData(c),dst=result.getChannelData(c);
-  const middle=n-2*overlap;
-  dst.set(src.subarray(overlap,n-overlap));
-  for(let j=0;j<overlap;j++){
-   const w=.5-.5*Math.cos(Math.PI*j/(overlap-1));
-   dst[middle+j]=src[n-overlap+j]*(1-w)+src[j]*w;
-  }
- }
- return result;
-}
-
+// Continuous phase-coherent inline-six engine synthesis.
+// All harmonics share a single oscillator, so no recorded loop resets or beating between layers.
 export function createZ4Audio(context) {
- const mix=context.createGain(),cabinFilter=context.createBiquadFilter(),body=context.createBiquadFilter();
- const presence=context.createBiquadFilter(),compressor=context.createDynamicsCompressor();
- const peakRounder=context.createWaveShaper(),output=context.createGain();
- cabinFilter.type='lowpass';cabinFilter.Q.value=.57;
- body.type='lowshelf';body.frequency.value=220;body.gain.value=2;
- presence.type='peaking';presence.frequency.value=2550;presence.Q.value=.75;presence.gain.value=-2.5;
- compressor.threshold.value=-17;compressor.knee.value=14;compressor.ratio.value=3.6;
- compressor.attack.value=.003;compressor.release.value=.14;
- // Round the remaining brief peaks while keeping the lower part of the waveform linear.
- peakRounder.curve=Float32Array.from({length:2049},(_,i)=>{
-  const sample=i/1024-1,magnitude=Math.abs(sample);
-  const knee=.19,headroom=.112;
-  return magnitude<=knee?sample:Math.sign(sample)*(knee+headroom*Math.tanh((magnitude-knee)/headroom));
- });
- peakRounder.oversample='2x';
- output.gain.value=0;
- mix.connect(cabinFilter).connect(presence).connect(body).connect(compressor).connect(peakRounder).connect(output).connect(context.destination);
- const noise=addRoadNoise(context,output);
-
- const layers=[{name:'idle',reference:915},{name:'mid',reference:2400},{name:'high',reference:4900}];
- for(const layer of layers){
-  layer.gain=context.createGain();
-  layer.gain.gain.value=0;
-  layer.gain.connect(mix);
-  fetch(new URL('./assets/z4-'+layer.name+'.m4a',import.meta.url))
-   .then(response=>{
-    if(!response.ok)throw new Error('Audiobestand ontbreekt');
-    return response.arrayBuffer();
-   })
-   .then(data=>context.decodeAudioData(data))
-   .then(buffer=>{
-    const source=context.createBufferSource();
-    source.buffer=seamlessZ4Loop(context,buffer,layer.reference);source.loop=true;source.connect(layer.gain);source.start();
-    layer.source=source;
-   }).catch(error=>console.warn('Z4 audio',layer.name,error.message));
+ const engine=context.createOscillator(),exhaust=context.createBiquadFilter(),intake=context.createBiquadFilter();
+ const exhaustGain=context.createGain(),intakeGain=context.createGain(),cabin=context.createBiquadFilter();
+ const body=context.createBiquadFilter(),mix=context.createGain(),compressor=context.createDynamicsCompressor(),output=context.createGain();
+ const harmonicCount=22,real=new Float32Array(harmonicCount+1),imag=new Float32Array(harmonicCount+1);
+ // Fundamental = crank rotation / 2; 6 evenly spaced combustion pulses per cycle.
+ // Small non-sixth-order components simulate cylinder-to-cylinder differences.
+ const amplitudes={1:.036,2:.055,3:.13,4:.025,5:.046,6:.72,7:.035,8:.045,9:.085,10:.022,11:.035,12:.34,13:.023,14:.026,15:.055,16:.018,17:.022,18:.17,19:.014,20:.017,21:.035,22:.009};
+ for(let k=1;k<=harmonicCount;k++){
+  const phase=-.28*k+Math.sin(k*1.7)*.14;
+  real[k]=amplitudes[k]*Math.cos(phase);imag[k]=amplitudes[k]*Math.sin(phase);
  }
-
+ engine.setPeriodicWave(context.createPeriodicWave(real,imag));
+ engine.frequency.value=780/120;
+ exhaust.type='lowpass';exhaust.frequency.value=440;exhaust.Q.value=.55;
+ intake.type='bandpass';intake.frequency.value=1100;intake.Q.value=.85;
+ cabin.type='lowpass';cabin.frequency.value=2100;cabin.Q.value=.6;
+ body.type='lowshelf';body.frequency.value=170;body.gain.value=2;
+ exhaustGain.gain.value=.5;intakeGain.gain.value=0;
+ compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=3;
+ compressor.attack.value=.012;compressor.release.value=.15;
+ mix.gain.value=.55;output.gain.value=0;
+ engine.connect(exhaust).connect(exhaustGain).connect(mix);
+ engine.connect(intake).connect(intakeGain).connect(mix);
+ mix.connect(cabin).connect(body).connect(compressor).connect(output).connect(context.destination);
+ engine.start();
+ const noise=addRoadNoise(context,output);
  let lastGear=0,shiftTime=-Infinity,downshift=false;
  return {
   update({rpm,gear,speed,load,roof,inside,volume}){
    const t=context.currentTime;
-   if(lastGear&&lastGear!==gear){
-    shiftTime=t;
-    downshift=gear<lastGear;
-   }
+   const safeRpm=clamp(Number(rpm)||780,650,7600);
+   const pedal=clamp(Number(load)||0,0,1);
+   const open=inside?clamp(Number(roof)||0,0,1):1;
+   if(lastGear&&lastGear!==gear){shiftTime=t;downshift=gear<lastGear;}
    lastGear=gear;
-   const shift=clamp((t-shiftTime)/.22,0,1);
-   const easing=Math.sin(Math.PI*shift);
-   const tone=rpm+(downshift?155*easing:0);
-   const open=inside?roof:1;
-   const speedMix=smooth(Math.abs(speed),8,65);
-   const mid=smooth(tone,1050,2150);
-   const high=smooth(tone,3000,5350);
-   const weights=[Math.sqrt(1-mid),Math.sqrt(mid*(1-high)),Math.sqrt(high)];
-   const strength=(.29+.48*load+.06*smooth(tone,1700,6800))*(1-(downshift?.16:.35)*easing);
-   cabinFilter.frequency.setTargetAtTime(1750+open*3900+load*1100,t,.072);
-   body.gain.setTargetAtTime(inside?2.7:1.6,t,.12);
-   mix.gain.setTargetAtTime(strength,t,.046);
-   output.gain.setTargetAtTime(volume*.93,t,.065);
-   noise.filter.frequency.setTargetAtTime(430+speedMix*1260,t,.18);
-   noise.gain.gain.setTargetAtTime(speedMix*(.017+open*.055),t,.18);
-   for(let i=0;i<layers.length;i++){
-    const layer=layers[i];
-    if(!layer.source)continue;
-    layer.source.playbackRate.setTargetAtTime(tone/layer.reference,t,easing>.05?.055:.085);
-    layer.gain.gain.setTargetAtTime(weights[i]*[.69,.67,.59][i],t,.10);
-   }
+   const shifting=clamp((t-shiftTime)/.23,0,1);
+   const shiftDip=Math.sin(Math.PI*shifting);
+   const tone=safeRpm+(downshift?120*shiftDip:0);
+   const rev=smooth(tone,1000,7000);
+   const movement=smooth(Math.abs(speed),8,65);
+   engine.frequency.setTargetAtTime(tone/120,t,.045);
+   exhaust.frequency.setTargetAtTime(230+tone*.20+pedal*520,t,.075);
+   intake.frequency.setTargetAtTime(650+tone*.32,t,.085);
+   exhaustGain.gain.setTargetAtTime(.48+.20*pedal,t,.08);
+   intakeGain.gain.setTargetAtTime(.02+(.08+.27*rev)*pedal,t,.08);
+   cabin.frequency.setTargetAtTime(1350+open*3300+pedal*950,t,.085);
+   body.gain.setTargetAtTime(inside?2.8:1.6,t,.13);
+   mix.gain.setTargetAtTime((.20+.40*pedal+.10*rev)*(1-(downshift?.10:.33)*shiftDip),t,.055);
+   output.gain.setTargetAtTime(clamp(Number(volume)||0,0,1)*.92,t,.065);
+   noise.filter.frequency.setTargetAtTime(430+movement*1260,t,.18);
+   noise.gain.gain.setTargetAtTime(movement*(.012+open*.035),t,.18);
   },
   mute(){
-   lastGear=0;
-   shiftTime=-Infinity;
+   lastGear=0;shiftTime=-Infinity;
    output.gain.setTargetAtTime(0,context.currentTime,.075);
   }
  };
