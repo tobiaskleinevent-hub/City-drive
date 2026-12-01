@@ -213,14 +213,23 @@ function addRoadNoise(context,destination){
 
 export function createZ4Audio(context) {
  const mix=context.createGain(),cabinFilter=context.createBiquadFilter(),body=context.createBiquadFilter();
- const limiter=context.createDynamicsCompressor(),output=context.createGain();
+ const presence=context.createBiquadFilter(),compressor=context.createDynamicsCompressor();
+ const peakRounder=context.createWaveShaper(),output=context.createGain();
  cabinFilter.type='lowpass';cabinFilter.Q.value=.57;
  body.type='lowshelf';body.frequency.value=220;body.gain.value=2;
- limiter.threshold.value=-16;limiter.knee.value=12;limiter.ratio.value=3;
- limiter.attack.value=.012;limiter.release.value=.13;
+ presence.type='peaking';presence.frequency.value=2550;presence.Q.value=.75;presence.gain.value=-2.5;
+ compressor.threshold.value=-17;compressor.knee.value=14;compressor.ratio.value=3.6;
+ compressor.attack.value=.003;compressor.release.value=.14;
+ // Round the remaining brief peaks while keeping the lower part of the waveform linear.
+ peakRounder.curve=Float32Array.from({length:2049},(_,i)=>{
+  const sample=i/1024-1,magnitude=Math.abs(sample);
+  const knee=.19,headroom=.112;
+  return magnitude<=knee?sample:Math.sign(sample)*(knee+headroom*Math.tanh((magnitude-knee)/headroom));
+ });
+ peakRounder.oversample='2x';
  output.gain.value=0;
- mix.connect(cabinFilter).connect(body).connect(limiter).connect(output).connect(context.destination);
- const noise=addRoadNoise(context,limiter);
+ mix.connect(cabinFilter).connect(presence).connect(body).connect(compressor).connect(peakRounder).connect(output).connect(context.destination);
+ const noise=addRoadNoise(context,output);
 
  const layers=[{name:'idle',reference:915},{name:'mid',reference:2400},{name:'high',reference:4900}];
  for(const layer of layers){
@@ -249,26 +258,26 @@ export function createZ4Audio(context) {
     downshift=gear<lastGear;
    }
    lastGear=gear;
-   const shift=clamp((t-shiftTime)/.19,0,1);
+   const shift=clamp((t-shiftTime)/.22,0,1);
    const easing=Math.sin(Math.PI*shift);
-   const tone=rpm+(downshift?280*easing:0);
+   const tone=rpm+(downshift?155*easing:0);
    const open=inside?roof:1;
    const speedMix=smooth(Math.abs(speed),8,65);
    const mid=smooth(tone,1050,2150);
    const high=smooth(tone,3000,5350);
    const weights=[Math.sqrt(1-mid),Math.sqrt(mid*(1-high)),Math.sqrt(high)];
-   const strength=(.29+.48*load+.06*smooth(tone,1700,6800))*(1-(downshift?.22:.48)*easing);
+   const strength=(.29+.48*load+.06*smooth(tone,1700,6800))*(1-(downshift?.16:.35)*easing);
    cabinFilter.frequency.setTargetAtTime(1750+open*3900+load*1100,t,.072);
    body.gain.setTargetAtTime(inside?2.7:1.6,t,.12);
-   mix.gain.setTargetAtTime(strength,t,.031);
+   mix.gain.setTargetAtTime(strength,t,.046);
    output.gain.setTargetAtTime(volume*.93,t,.065);
    noise.filter.frequency.setTargetAtTime(430+speedMix*1260,t,.18);
    noise.gain.gain.setTargetAtTime(speedMix*(.017+open*.055),t,.18);
    for(let i=0;i<layers.length;i++){
     const layer=layers[i];
     if(!layer.source)continue;
-    layer.source.playbackRate.setTargetAtTime(tone/layer.reference,t,easing>.05?.028:.051);
-    layer.gain.gain.setTargetAtTime(weights[i]*[.69,.67,.59][i],t,.054);
+    layer.source.playbackRate.setTargetAtTime(tone/layer.reference,t,easing>.05?.041:.055);
+    layer.gain.gain.setTargetAtTime(weights[i]*[.69,.67,.59][i],t,.062);
    }
   },
   mute(){
