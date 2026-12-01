@@ -211,6 +211,38 @@ function addRoadNoise(context,destination){
  return {filter,gain};
 }
 
+// Bake a phase-aligned overlap into each recording once, rather than jumping at the loop boundary.
+function seamlessZ4Loop(context, input, reference) {
+ const n=input.length,sr=input.sampleRate;
+ const base=Math.min(Math.round(sr*.14),Math.floor(n*.23));
+ if(base<32)return input;
+ const probe=input.getChannelData(0);
+ // A four-stroke inline six has three firing pulses per crank revolution.
+ const search=Math.min(Math.round(sr*60/(Math.max(500,reference)*3)*2),Math.floor(base*.25));
+ let overlap=base,best=-Infinity;
+ for(let k=base-search;k<=base+search;k+=Math.max(1,Math.floor(sr/12000))){
+  if(k<16||k*2>=n)continue;
+  let xy=0,xx=0,yy=0;
+  for(let j=0;j<k;j+=Math.max(1,Math.floor(sr/6000))){
+   const a=probe[j],b=probe[n-k+j];xy+=a*b;xx+=a*a;yy+=b*b;
+  }
+  const score=xy/Math.sqrt(Math.max(1e-20,xx*yy));
+  if(score>best){best=score;overlap=k;}
+ }
+ const length=n-overlap;
+ const result=context.createBuffer(input.numberOfChannels,length,sr);
+ for(let c=0;c<input.numberOfChannels;c++){
+  const src=input.getChannelData(c),dst=result.getChannelData(c);
+  const middle=n-2*overlap;
+  dst.set(src.subarray(overlap,n-overlap));
+  for(let j=0;j<overlap;j++){
+   const w=.5-.5*Math.cos(Math.PI*j/(overlap-1));
+   dst[middle+j]=src[n-overlap+j]*(1-w)+src[j]*w;
+  }
+ }
+ return result;
+}
+
 export function createZ4Audio(context) {
  const mix=context.createGain(),cabinFilter=context.createBiquadFilter(),body=context.createBiquadFilter();
  const presence=context.createBiquadFilter(),compressor=context.createDynamicsCompressor();
@@ -244,7 +276,7 @@ export function createZ4Audio(context) {
    .then(data=>context.decodeAudioData(data))
    .then(buffer=>{
     const source=context.createBufferSource();
-    source.buffer=buffer;source.loop=true;source.connect(layer.gain);source.start();
+    source.buffer=seamlessZ4Loop(context,buffer,layer.reference);source.loop=true;source.connect(layer.gain);source.start();
     layer.source=source;
    }).catch(error=>console.warn('Z4 audio',layer.name,error.message));
  }
@@ -276,8 +308,8 @@ export function createZ4Audio(context) {
    for(let i=0;i<layers.length;i++){
     const layer=layers[i];
     if(!layer.source)continue;
-    layer.source.playbackRate.setTargetAtTime(tone/layer.reference,t,easing>.05?.041:.055);
-    layer.gain.gain.setTargetAtTime(weights[i]*[.69,.67,.59][i],t,.062);
+    layer.source.playbackRate.setTargetAtTime(tone/layer.reference,t,easing>.05?.055:.085);
+    layer.gain.gain.setTargetAtTime(weights[i]*[.69,.67,.59][i],t,.10);
    }
   },
   mute(){
