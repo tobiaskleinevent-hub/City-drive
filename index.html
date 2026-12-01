@@ -1123,32 +1123,36 @@ function remainingChargeSeconds() {
 let battery=100,fuel=100,charging=false,onFoot=false,personYaw=0,walkingTime=0,chargeStation=null;
 const avatar=new THREE.Group();scene.add(avatar);avatar.visible=false;
 const jacket=mat(0x263953),jeans=mat(0x344653),skin=mat(0xd7ac89),shoe=mat(0x161b22),hair=mat(0x302722),shirt=mat(0xe4e5e6),sole=mat(0xd5d9de);
-ell(avatar,jacket,0,1.16,0,.225,.32,.145);ell(avatar,jeans,0,.85,0,.19,.15,.13);ell(avatar,jacket,0,1.38,.025,.21,.10,.135);ell(avatar,skin,0,1.43,0,.075,.10,.07);ell(avatar,skin,0,1.60,0,.113,.145,.105);ell(avatar,hair,0,1.68,.016,.118,.074,.111);ell(avatar,skin,0,1.588,-.098,.023,.035,.035);for(const k of [-1,1]){ell(avatar,skin,k*.11,1.60,.01,.023,.035,.024);ell(avatar,mat(0x262a30),k*.039,1.625,-.095,.012,.007,.006);}box(avatar,0,0,1.18,-.147,.018,.43,.009,shirt);ell(avatar,jacket,0,1.37,.097,.15,.14,.11);
-// Facial planes and apparel details while preserving the original articulated rig.
-function urbanFace(parent,face,hairMat,cloth,baseY=1.60){
- const shade=new THREE.MeshStandardMaterial({color:face.color.clone().multiplyScalar(.77),roughness:.9});
- const white=mat(0xe4ddd3),iris=mat(0x514238),pupil=mat(0x201e20);
- for(const k of [-1,1]){
-  ell(parent,face,k*.077,baseY-.035,-.065,.042,.044,.035);
-  ell(parent,shade,k*.111,baseY-.012,-.004,.012,.027,.014);
-  ell(parent,shade,k*.040,baseY+.025,-.097,.028,.014,.012);
-  ell(parent,white,k*.040,baseY+.025,-.106,.020,.008,.006);
-  ell(parent,iris,k*.040,baseY+.025,-.112,.008,.008,.003);
-  ell(parent,pupil,k*.040,baseY+.025,-.115,.004,.005,.002);
-  const brow=ell(parent,hairMat,k*.040,baseY+.052,-.093,.026,.006,.007);brow.rotation.z=k*.12;
-  ell(parent,face,k*.015,baseY-.037,-.119,.012,.011,.013);
- }
- ell(parent,face,0,baseY-.015,-.111,.016,.033,.020);
- ell(parent,shade,0,baseY-.074,-.091,.028,.005,.009);
- ell(parent,face,0,baseY-.104,-.055,.046,.026,.045);
- for(let i=0;i<5;i++){const m=ell(parent,hairMat,(i-2)*.034,baseY+.085,-.055,.036,.048,.045);m.rotation.z=-.25;}
- const seam=new THREE.MeshStandardMaterial({color:cloth.color.clone().multiplyScalar(.62),roughness:1});
- box(parent,0,0,1.15,-.147,.012,.34,.012,seam);
- for(const k of [-1,1]){
-  const collar=box(parent,0,k*.065,1.35,-.113,.065,.11,.025,seam);
-  box(parent,0,k*.12,1.08,-.13,.085,.014,.025,seam);
- }
+// Contiguous sculpted meshes: human silhouette, shaped jaw and fitted hair.
+function sculpt(parent,material,rings,cx=0,cy=0,cz=0,facial=false){
+ const pos=[],idx=[],N=32;
+ for(const [y,rx,rz,offset=0] of rings)for(let i=0;i<N;i++){const a=i/N*Math.PI*2,front=Math.max(0,-Math.sin(a)),x=Math.cos(a)*rx;let z=Math.sin(a)*rz+offset;if(facial){z-=.026*front*Math.exp(-Math.pow((y+.012)/.035,2)-Math.pow(x/.021,2));z+=.009*front*Math.exp(-Math.pow((y-.028)/.022,2)-Math.pow((Math.abs(x)-.042)/.022,2));}pos.push(x,y,z);}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=a+N,d=b+N;idx.push(a,c,b,b,c,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return mesh(g,material,parent,cx,cy,cz);
 }
+function humanTorso(parent,cloth,pants,face,style=0){
+ const waist=style%3===1?.147:.159,shoulder=style%3===2?.205:.196;
+ sculpt(parent,pants,[[-.13,.001,.001],[-.10,.15,.092],[-.03,.18,.115],[.06,waist,.11],[.11,.14,.08],[.13,.001,.001]],0,.85,0);
+ sculpt(parent,cloth,[[-.285,.001,.001],[-.26,waist,.107],[-.14,waist,.117],[-.01,.167,.129],[.12,shoulder,.118],[.20,shoulder,.096],[.247,.145,.082],[.275,.069,.061],[.28,.001,.001]],0,1.16,0);
+ sculpt(parent,face,[[-.06,.06,.052],[-.01,.066,.059],[.04,.064,.057],[.07,.045,.043]],0,1.45,0);
+ const trim=mat(cloth.color.clone().multiplyScalar(.68).getHex()),inner=mat(0xd9d3c7);
+ box(parent,0,0,1.343,-.096,.055,.13,.025,inner);
+ for(const k of [-1,1]){const lapel=box(parent,0,k*.049,1.32,-.115,.047,.175,.012,trim);lapel.rotation.z=k*.26;const pocket=box(parent,0,k*.105,1.035,-.118,.083,.012,.014,trim);pocket.rotation.z=k*.16;}
+ box(parent,0,0,1.105,-.129,.009,.38,.012,trim);
+}
+function urbanFace(parent,face,hairMat,cloth,baseY=1.60,style=0){
+ const w=style%4===2?1.06:style%4===1?.94:1;
+ const rings=[[-.142,.001,.001],[-.125,.040,.050,-.009],[-.102,.067,.075,-.008],[-.073,.089,.092,-.002],[-.038,.105,.099],[-.005,.111,.103],[.030,.110,.099],[.063,.107,.099,.003],[.094,.097,.093,.008],[.119,.075,.075,.008],[.137,.038,.045,.008],[.144,.001,.001,.008]].map(([y,x,z,o])=>[y,x*w,z,o]);
+ sculpt(parent,face,rings,0,baseY,0,true);
+ const shade=mat(face.color.clone().multiplyScalar(.76).getHex()),lip=mat(face.color.clone().lerp(new THREE.Color(0x87534c),.42).getHex());
+ const white=mat(0xe4ddd3),iris=mat(0x514238),pupil=mat(0x201e20);
+ for(const k of [-1,1]){ell(parent,face,k*.110*w,baseY-.004,.007,.018,.031,.023);ell(parent,shade,k*.119*w,baseY-.004,.002,.006,.020,.013);const x=k*.041*w;ell(parent,shade,x,baseY+.025,-.090,.023,.011,.010);ell(parent,white,x,baseY+.025,-.101,.020,.008,.006);ell(parent,iris,x,baseY+.025,-.107,.008,.008,.003);ell(parent,pupil,x,baseY+.025,-.111,.004,.005,.002);const brow=ell(parent,hairMat,x,baseY+.050,-.093,.025,.0045,.006);brow.rotation.z=k*(style%2?.13:.06);}
+ ell(parent,face,0,baseY-.031,-.108,.019,.015,.022);for(const k of [-1,1])ell(parent,shade,k*.010,baseY-.043,-.119,.005,.003,.004);
+ ell(parent,lip,0,baseY-.074,-.091,.028,.004,.008);ell(parent,shade,0,baseY-.078,-.097,.023,.002,.003);
+ sculpt(parent,hairMat,[[.045,.108*w,.100,.016],[.071,.114*w,.111,.007],[.106,.108*w,.112,.006],[.138,.082,.087,.007],[.158,.039,.045,.008],[.164,.001,.001,.008]],0,baseY,0);
+ if(style%3===1){const fringe=ell(parent,hairMat,-.025,baseY+.082,-.087,.077,.025,.034);fringe.rotation.z=-.20;}else if(style%3===2){ell(parent,hairMat,0,baseY+.145,.012,.086,.029,.081);}else{const fringe=ell(parent,hairMat,.023,baseY+.088,-.079,.070,.027,.039);fringe.rotation.z=.24;}
+}
+humanTorso(avatar,jacket,jeans,skin,0);
 urbanFace(avatar,skin,hair,jacket);
 // Rig the existing Ethan mesh without external downloads or changing his face.
 const avatarUpper=new THREE.Group(),avatarHead=new THREE.Group();
@@ -1161,7 +1165,7 @@ for(const o of avatar.children.slice()){
 avatarUpper.add(avatarHead);avatar.add(avatarUpper);
 const avatarEyes=avatarHead.children.filter(o=>o.isMesh&&(o.material===mat(0xe4ddd3)||o.material===mat(0x514238)||o.material===mat(0x201e20)||o.material===mat(0x262a30)));
 const avatarEyeHeights=avatarEyes.map(o=>o.scale.y);
-const avatarLimbs=[];for(const k of [-1,1]){const leg=new THREE.Group();leg.position.set(k*.108,.84,0);avatar.add(leg);limb(leg,jeans,[0,0,0],[0,-.36,0],.095,.073);const knee=new THREE.Group();knee.position.y=-.36;leg.add(knee);ell(knee,jeans,0,0,0,.074,.076,.073);limb(knee,jeans,[0,0,0],[0,-.34,0],.072,.053);ell(knee,shoe,0,-.36,-.055,.084,.064,.148);ell(knee,sole,0,-.398,-.055,.085,.023,.151);const arm=new THREE.Group();arm.position.set(k*.215,1.35,0);arm.position.y-=.90;avatarUpper.add(arm);ell(arm,jacket,0,-.02,0,.084,.09,.082);limb(arm,jacket,[0,0,0],[k*.024,-.23,0],.075,.058);const elbow=new THREE.Group();elbow.position.set(k*.024,-.23,0);arm.add(elbow);limb(elbow,jacket,[0,0,0],[0,-.20,0],.059,.047);ell(elbow,skin,0,-.245,-.007,.043,.066,.032);const ankle=new THREE.Group();ankle.position.y=-.36;knee.add(ankle);for(const o of knee.children.slice()){if(o.isMesh&&o.position.y<-.30){o.position.y+=.36;ankle.add(o);}}avatarLimbs.push({leg,arm,k,knee,elbow,ankle});}
+const avatarLimbs=[];for(const k of [-1,1]){const leg=new THREE.Group();leg.position.set(k*.108,.84,0);avatar.add(leg);limb(leg,jeans,[0,0,0],[0,-.36,0],.095,.073);const knee=new THREE.Group();knee.position.y=-.36;leg.add(knee);ell(knee,jeans,0,0,0,.074,.076,.073);limb(knee,jeans,[0,0,0],[0,-.34,0],.072,.053);sculpt(knee,shoe,[[-.052,.065,.13,-.04],[-.037,.081,.145,-.04],[.005,.082,.14,-.04],[.045,.062,.086,.005],[.065,.047,.058,.015]],0,-.36,0);box(knee,0,0,-.403,-.042,.157,.025,.275,sole);const arm=new THREE.Group();arm.position.set(k*.215,1.35,0);arm.position.y-=.90;avatarUpper.add(arm);ell(arm,jacket,0,-.02,0,.084,.09,.082);limb(arm,jacket,[0,0,0],[k*.024,-.23,0],.075,.058);const elbow=new THREE.Group();elbow.position.set(k*.024,-.23,0);arm.add(elbow);limb(elbow,jacket,[0,0,0],[0,-.20,0],.059,.047);ell(elbow,skin,0,-.245,-.007,.043,.066,.032);const ankle=new THREE.Group();ankle.position.y=-.36;knee.add(ankle);for(const o of knee.children.slice()){if(o.isMesh&&o.position.y<-.30){o.position.y+=.36;ankle.add(o);}}avatarLimbs.push({leg,arm,k,knee,elbow,ankle});}
 function nearestStation(x,z){return stations.reduce((best,p)=>Math.hypot(p.x-x,p.z-z)<Math.hypot(best.x-x,best.z-z)?p:best,stations[0]);}
 function carNearStation(){if(vehicleSpawned&&!isZ4()&&inGarage(car.position)&&car.position.distanceTo(garageSpawn)<5.5)return privateGarageStation;const p=nearestStation(car.position.x,car.position.z);return Math.hypot(p.x-car.position.x,p.z-car.position.z)<=19?p:null;}
 let characterTransition=null,characterRun=0,characterIdleTime=0,characterBlinkAt=3.1,characterTurn=0,characterLastYaw=0;
@@ -2500,12 +2504,14 @@ function careerSpeak(speaker,line){
  if(!career.voice||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
  try{
   careerLoadVoices();const u=new SpeechSynthesisUtterance(line),n=Object.values(careerNPC).find(n=>n.name===speaker);
-  const prefs={Kenji:['guy','daniel','george','david','alex'],Aya:['jenny','aria','samantha','zira','susan'],Ren:['ryan','eric','mark','alex'],Mika:['sonia','emma','libby','samantha'],Sora:['ana','michelle','karen','tessa'],Jij:['andrew','james','guy','tom']};
+  const prefs={Receptionist:['daniel','george','david','tom'],Daniel:['guy','davis','alex','fred'],Ethan:['andrew','james','guy','tom'],Kenji:['guy','daniel','george','david','alex'],Aya:['jenny','aria','samantha','zira','susan'],Ren:['ryan','eric','mark','alex'],Mika:['sonia','emma','libby','samantha'],Sora:['ana','michelle','karen','tessa'],Jij:['andrew','james','guy','tom']};
   const pool=careerVoiceList.filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
   const score=v=>{const name=v.name.toLowerCase(),rank=(prefs[speaker]||[]).findIndex(p=>name.includes(p));return (rank>=0?70-rank*6:0)+(/natural|neural|premium|enhanced/i.test(name)?85:0)+(/en[-_]us|en[-_]gb/i.test(v.lang)?9:0)+(v.localService?2:0);};
-  const sorted=pool.slice().sort((a,b)=>score(b)-score(a));const preferred=sorted[0];
-  u.lang=preferred?.lang||'en-US';if(preferred)u.voice=preferred;
-  u.rate=n?.profile.rate||.99;u.pitch=THREE.MathUtils.clamp(n?.pitch||1,.89,1.12);u.volume=settings.voiceVolume/100;
+  const sorted=pool.slice().sort((a,b)=>score(b)-score(a));const cast=['Jij','Ethan','Ren','Receptionist','Daniel','Aya','Kenji','Mika','Sora'];const canonical=speaker==='Ethan'?'Jij':speaker;
+  const assigned=new Map(),used=new Set();
+  for(const name of cast.filter(n=>n!=='Ethan')){const ranked=pool.slice().sort((a,b)=>{const rank=v=>{const i=(prefs[name]||[]).findIndex(p=>v.name.toLowerCase().includes(p));return (i>=0?100-i*10:0)+(/natural|neural|premium|enhanced/i.test(v.name)?55:0);};return rank(b)-rank(a);});const v=ranked.find(v=>!used.has(v.voiceURI))||ranked[0];if(v){assigned.set(name,v);used.add(v.voiceURI);}}
+  const preferred=assigned.get(canonical)||sorted[0];u.lang=preferred?.lang||'en-US';if(preferred)u.voice=preferred;
+  const profile={Jij:[.97,.94],Ren:[1.06,1.06],Receptionist:[.90,.84],Daniel:[.93,.89],Aya:[1.03,1.14],Kenji:[.95,.93]};const [rate,pitch]=profile[canonical]||[n?.profile.rate||.99,n?.pitch||1];u.rate=rate;u.pitch=THREE.MathUtils.clamp(pitch,.8,1.2);u.volume=settings.voiceVolume/100;
   careerUtterance=u;u.onstart=()=>{if(careerUtterance!==u)return;careerTalking=true;careerSpeechStart=careerSpeechWord=performance.now()/1000;};
   u.onboundary=()=>{if(careerUtterance===u)careerSpeechWord=performance.now()/1000;};
   const end=()=>{if(careerUtterance===u){careerTalking=false;careerUtterance=null;careerSpeechUntil=0;}};
@@ -2985,16 +2991,14 @@ function worldWalkerPose(track,d){
 }
 function worldMakeWalker(i){
  const root=new THREE.Group(),upper=new THREE.Group();root.add(upper);scene.add(root);
- const cloth=mat([0x496c82,0x806454,0x617c6e,0x785f82,0xb4a68d,0x394653,0x22334b,0x9b655c,0x7d8470,0x4e5057,0xd1c4ac,0x554266][i%12]),pants=mat([0x333c47,0x45535e,0x303136,0x706456][i%4]),face=mat([0xcba489,0xa97d62,0xe1b296,0xb38a70][i%4]),hair=mat([0x29272b,0x514139,0x36302a][i%3]),dark=mat(0x282b30);
- ell(upper,cloth,0,1.15,0,.21,.31,.14);ell(upper,pants,0,.85,0,.18,.15,.13);ell(upper,face,0,1.44,0,.065,.09,.06);ell(upper,face,0,1.60,0,.112,.145,.108);ell(upper,hair,0,1.675,.018,.118,.068,.11);
- ell(upper,face,0,1.585,-.098,.023,.032,.026);
- urbanFace(upper,face,hair,cloth);
+ const cloth=mat(i===41?0x28313b:i===51||i===54?0x606e4e:i===53?0x364c63:[0x496c82,0x806454,0x617c6e,0x785f82,0xb4a68d,0x394653,0x22334b,0x9b655c,0x7d8470,0x4e5057,0xd1c4ac,0x554266][i%12]),pants=mat([0x333c47,0x45535e,0x303136,0x706456][i%4]),face=mat([0xcba489,0xa97d62,0xe1b296,0xb38a70][i%4]),hair=mat([0x29272b,0x514139,0x36302a][i%3]),dark=mat(0x282b30);
+ humanTorso(upper,cloth,pants,face,i);urbanFace(upper,face,hair,cloth,1.60,i);
  const mouth=ell(upper,mat(0x533d38),0,1.526,-.102,.024,.004,.008);
  if(i%5===0){ell(upper,hair,0,1.718,.012,.124,.045,.112);box(upper,0,0,1.705,-.092,.23,.025,.17,cloth);}if(i%5===1){box(upper,0,0,1.17,.17,.28,.36,.19,dark);for(const k of [-1,1])box(upper,0,k*.135,1.24,-.133,.035,.28,.026,dark);}if(i%5===2)for(const k of [-1,1]){box(upper,0,k*.043,1.625,-.113,.060,.032,.009,dark);box(upper,0,k*.043,1.625,-.12,.048,.021,.005,mat(0x617783,.25,.3));}if(i%5===3){ell(upper,cloth,0,1.40,.01,.095,.07,.092);box(upper,0,.06,1.26,-.136,.09,.19,.02,cloth);}if(i%5===4){box(upper,0,-.12,1.20,-.143,.085,.12,.02,mat(0xd0c8b3));}
  const limbs=[];
  for(const k of [-1,1]){
   const leg=new THREE.Group();leg.position.set(k*.10,.82,0);root.add(leg);limb(leg,pants,[0,0,0],[0,-.35,0],.086,.066);
-  const knee=new THREE.Group();knee.position.y=-.35;leg.add(knee);limb(knee,pants,[0,0,0],[0,-.35,0],.066,.051);ell(knee,dark,0,-.37,-.034,.073,.06,.12);
+  const knee=new THREE.Group();knee.position.y=-.35;leg.add(knee);limb(knee,pants,[0,0,0],[0,-.35,0],.066,.051);sculpt(knee,dark,[[-.045,.06,.105,-.035],[-.03,.073,.12,-.035],[.015,.071,.12,-.035],[.055,.046,.057,.006]],0,-.37,0);
   const arm=new THREE.Group();arm.position.set(k*.205,1.33,0);upper.add(arm);arm.rotation.z=k*.12;limb(arm,cloth,[0,0,0],[0,-.22,0],.065,.052);const elbow=new THREE.Group();elbow.position.y=-.22;arm.add(elbow);limb(elbow,cloth,[0,0,0],[0,-.22,0],.052,.044);ell(elbow,face,0,-.25,0,.04,.055,.033);limbs.push({k,leg,knee,arm,elbow});
  }
  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -3575,7 +3579,7 @@ function storyDialog(title,lines,finish){
 function storyShowLine(){
  const d=storyDialogState;if(!d)return;const row=d.lines[d.index],root=$('#storyDialogChoices');
  $('#storyDialogTitle').textContent=d.title;$('#storyDialogSpeaker').textContent=row.speaker;$('#storyDialogLine').textContent=settings.subtitles==='en'?row.en:row.nl;root.replaceChildren();
- if(row.speaker!=='Dossier')careerSpeak(row.speaker==='Ethan'?'Jij':'Kenji',row.en);
+ if(row.speaker!=='Dossier')careerSpeak(row.speaker==='Ethan'?'Jij':row.speaker,row.en);
  const next=()=>{if(d.index<d.lines.length-1){d.index++;storyShowLine();}else{const finish=d.finish;closeModal();finish?.();}};
  if(row.choices){
   for(const choice of row.choices){const b=phoneNode('button','',choice.nl+' / '+choice.en);b.type='button';b.onclick=()=>{storyState.choices.reception=choice.id;writeSave(false);next();};root.append(b);}
