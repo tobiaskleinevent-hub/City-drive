@@ -249,7 +249,9 @@ function nightWorld(id){
  box(0,.001,0,6.6,.062,37,id===1?0x776a94:0x605a81,road)
  for(let s of [-1,1])for(let i=0;i<17;i++){
  let z=19-i*2.35,x=s*(id===0||id===3?5.4+r()*5:12+r()*8)
- pine(x,z,7+r()*11)}
+ let h=7+r()*11,b=districts[id]
+ let wx=b.x+b.c*x+b.s*z,wz=b.z-b.s*x+b.c*z
+ if(!nearTrail(wx,wz,3.8))pine(x,z,h)}
  for(let i=0;i<289;i++){
  let x=(r()<.5?-1:1)*(3.51+r()*5),z=14-r()*28
  cyl(x,.192,z,.019,.082,.415,0x337048,solid,4)
@@ -269,11 +271,6 @@ function nightWorld(id){
  if(id===4)giant()
  if(inside)hall(id===7)
  flush(root)
- let gateZ=inside?14:18
- const gate=group(root,0,.112,gateZ)
- let mark=new T.Mesh(new T.PlaneGeometry(3.9,3.9),new T.MeshBasicMaterial({map:rune,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}))
- mark.rotation.x=-P/2;gate.add(mark)
- events.push(t=>gate.rotation.y=t*.4)
  const motes=[]
  for(let j=0;j<390;j++)motes.push(r()*28-14,r()*16,r()*36-18)
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(motes,3))
@@ -282,5 +279,5 @@ function nightWorld(id){
  for(let obj of scene.children.slice(start))if(obj!==root)root.add(obj)
  const walls=blocks.splice(blockStart)
  root.visible=false
- return {root,gateZ,walls,animate:t=>events.forEach(f=>f(t))}
+ return {root,walls,animate:t=>events.forEach(f=>f(t))}
 }

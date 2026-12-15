@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=world7)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=wild8)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -24,6 +24,6 @@ De zon wordt wakker als je het marktplein nadert. Ze volgt de ridder met haar og
 
 ## Eén wereld
 
-Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Volg de weg naar het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=world7#20). Acht wegen verbinden het plein met de nachtgebieden. De ringweg verbindt alle zijwegen. De gouden cirkels markeren de ingangen.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=wild8#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
 
 Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.
