@@ -1,12 +1,12 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=night6)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=world7)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
 Op je telefoon kun je met de joystick lopen en met een tweede vinger rondkijken. Duw de joystick helemaal naar buiten om te sprinten. Tik op Freecam om te vliegen en op Naar ridder om terug te keren. In de freecam regelen de rechterpijlen je hoogte. De pijlen bovenin wisselen van plek. Tik op de naam om het uitzicht te herstellen.
 
-Gebruik op de computer WASD, slepen en Shift. Met F wissel je van camera en met Q/E vlieg je omhoog of omlaag. Kies 1–9 voor de eerste negen startpunten, [ en ] voor alle twintig plekken, R om terug te keren en H om de bediening te verbergen.
+Gebruik op de computer WASD, slepen en Shift. Met F wissel je van camera en met Q/E vlieg je omhoog of omlaag. Kies 1–9 voor de eerste negen startpunten, [ en ] voor alle 21 plekken, R om terug te keren en H om de bediening te verbergen.
 
 Open index.html in een WebGL-browser. Alle geometrie en texturen worden lokaal opgebouwd door vale.js. Three.js r160 valt onder de MIT-licentie in LICENSE.txt.
 
@@ -22,6 +22,8 @@ De maan werpt vaste schaduwen over de omgeving. De game berekent de gloed rond f
 
 De zon wordt wakker als je het marktplein nadert. Ze volgt de ridder met haar ogen en knipoogt na een paar seconden. Vanaf de oostelijke steiger zie je het luchtschip voorbijvaren. Met de freecam kun je naast het schip vliegen.
 
-## De nachtroute
+## Eén wereld
 
-Loop door de kasteelpoort aan het einde van de Maanbrug of begin [bij de vlinders](https://tobiaskleinevent-hub.github.io/City-drive/?v=night6#12). Loop als ridder naar het midden van de gouden cirkel om door te reizen. Na de Gifketel kom je terug op de Maanbrug. Met de pijlen bovenin kun je ook in freecam tussen de twintig plekken wisselen.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Volg de weg naar het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=world7#20). Acht wegen verbinden het plein met de nachtgebieden. De ringweg verbindt alle zijwegen. De gouden cirkels markeren de ingangen.
+
+Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.

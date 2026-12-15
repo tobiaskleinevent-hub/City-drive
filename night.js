@@ -1,6 +1,6 @@
-// Eight pocket worlds, built on first visit. All meshes are authored in local coordinates.
+// Districts, built on first visit. All meshes are authored in local coordinates.
 function nightWorld(id){
- const start=scene.children.length,blockStart=blocks.length,events=[],root=group(scene,-350,0,0)
+ const start=scene.children.length,blockStart=blocks.length,events=[],root=group(scene)
  const ink=0x100b23,blue=0x221582,pearl=0xb9c8ff,amber=0xff9f22,bone=0xead7bf
  const fx=(x,y,z,size,c,o=.67)=>glow(x,y,z,size,c,o)
  function float(obj,h,s=.3){events.push(t=>{obj.position.y=h+s*sin(t*1.12);obj.rotation.z=.034*sin(t*.9)})}
@@ -34,7 +34,7 @@ function nightWorld(id){
  events.push(t=>{
  let p=free?cam.position:hero.position
  if(type===1)pupil.rotation.z=t*1.83
- else{pupil.position.x=T.MathUtils.clamp((p.x+350)*.072,-.38,.38)+.042*sin(2*t);pupil.position.y=-.095+.059*sin(t)}
+ else{pupil.position.x=T.MathUtils.clamp(localPoint(districts[id],p.x,p.z)[0]*.072,-.38,.38)+.042*sin(2*t);pupil.position.y=-.095+.059*sin(t)}
  let blink=Math.max(.034,1-7*Math.abs((t+id*.53)%5-2.5))
  eye.scale.y=size*(1-.937*blink)})
  return eye}
@@ -244,7 +244,7 @@ function nightWorld(id){
  events.push(t=>{let u=(j*.618+t*.44)%1;bubble.position.set(.82*cos(j*3+u),1.41+1.58*u,1.85+.692*sin(j*2));bubble.material.opacity=1-u})}
  }}
  let inside=id>=6
- box(0,-.415,0,inside?21:76,.8,inside?24:78,inside?0x82718d:0x264633,inside?road:rough)
+ if(inside)box(0,-.415,0,21,.8,24,0x82718d,road)
  if(!inside){
  box(0,.001,0,6.6,.062,37,id===1?0x776a94:0x605a81,road)
  for(let s of [-1,1])for(let i=0;i<17;i++){
@@ -269,7 +269,7 @@ function nightWorld(id){
  if(id===4)giant()
  if(inside)hall(id===7)
  flush(root)
- let gateZ=inside?4.6:-10
+ let gateZ=inside?14:18
  const gate=group(root,0,.112,gateZ)
  let mark=new T.Mesh(new T.PlaneGeometry(3.9,3.9),new T.MeshBasicMaterial({map:rune,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}))
  mark.rotation.x=-P/2;gate.add(mark)

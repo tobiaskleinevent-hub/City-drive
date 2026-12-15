@@ -99,8 +99,8 @@ for(let i=0;i<16000;i++){g.fillStyle=r()<.5?'#120c2420':'#ffffff15';g.fillRect(r
 const wall=stone(10,5),road=stone(8,6),tile=stone(14,11),rough=canvas(256,(g,n)=>{g.fillStyle='#aaa';g.fillRect(0,0,n,n);for(let j=0;j<7000;j++){g.fillStyle=r()<.5?'#19152940':'#fff4';g.fillRect(r()*n,r()*n,r()*8,r()*13)}grain(g,n,95)})
 const halo=canvas(128,g=>{let f=g.createRadialGradient(64,64,0,64,64,64);[1,.52,.15,0].forEach((v,i)=>f.addColorStop([0,.13,.43,1][i],'rgba(255,255,255,'+v+')'));g.fillStyle=f;g.fillRect(0,0,128,128)})
 function glow(x,y,z,size,color,opacity=.65,map=halo){let s=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));s.position.set(x,y,z);s.scale.setScalar(size);scene.add(s);return s}
-const sky=new T.Mesh(new T.SphereGeometry(390,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},time:{value:0},day:{value:0}},vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
-varying vec3 v;uniform float time,day,night;
+const sky=new T.Mesh(new T.SphereGeometry(390,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},mixNight:{value:0},tint:{value:0},time:{value:0},day:{value:0}},vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+varying vec3 v;uniform float time,day,night,mixNight,tint;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
 float fb(vec2 p){float f=0.,a=.55;for(int i=0;i<6;i++){f+=a*noise(p);p=mat2(1.7,-1.2,1.2,1.7)*p;a*=.51;}return f;}
@@ -114,19 +114,22 @@ float curtain=sin(p.x*3.7+p.y*1.6+f*3.+time*.13);
 float band=exp(-abs(h-.385-.14*curtain)*10.);
 c+=vec3(.017,.34,.31)*band*(.43+.4*sin(p.x*17.+f*6.+time*.18))*(1.-day)*smoothstep(.13,.25,a);
 c=mix(c,vec3(.83,.58,.94),.26*exp(-abs(d.y)*12.));
-if(night>.5){
+if(mixNight>0.){
+ vec3 oldSky=c;
  vec2 uv=vec2(d.x,d.y-.49);
  float rho=length(uv),ang=atan(uv.y,uv.x);
  float shade=smoothstep(.35,.8,f);
  vec3 nebula=vec3(.014,.009,.067)+vec3(.31,.091,.68)*shade;
+ vec3 base=nebula;
  if(night==2.)nebula+=vec3(.71,.093,.37)*smoothstep(.46,.79,f);
  if(night==3.||night==6.){
  float swirl=.5+.5*cos(ang*6.+rho*24.+f*4.-time*.54);
  nebula=vec3(.009,.008,.047)+vec3(.134,.127,.91)*swirl*swirl*(.25+shade);
  if(night==6.)nebula+=vec3(.33,.56,.95)*pow(hash(vec2(floor(ang*163.),floor(rho*8.-time*.91))),18.)*smoothstep(.22,.6,rho);
  }
- c=nebula+step(.975,star)*(1.-smoothstep(.025,.34,length(fract(q)-.5)))*(.82+.21*sin(time*2.+star*490.));
+ c=mix(base,nebula,tint)+step(.975,star)*(1.-smoothstep(.025,.34,length(fract(q)-.5)))*(.82+.21*sin(time*2.+star*490.));
  c+=vec3(.311,.136,.711)*exp(-abs(d.y)*7.);
+ c=mix(oldSky,c,mixNight);
 }
 gl_FragColor=vec4(pow(max(vec3(.0),c),vec3(2.2)),1.);}`}))
 scene.add(sky)
@@ -206,7 +209,7 @@ function peak(x,z,h,w,lean,index){
  part(g,x,-34+h/2,z,w*1.22,h,w,0x574677,rough,4,5,0,index,lean)
 }
 
-for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76||sin(a)>.68&&cos(a)>.05?162:88)+r()*70,h=25+r()*60;peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
+for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76||sin(a)>.68&&cos(a)>.05?162:88)+r()*70,h=25+r()*60;if(Math.hypot(sin(a)*R-14,cos(a)*R-250)>145)peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
 box(0,-25,0,350,2,350,0xafabff,lit)
 for(let j=0;j<80;j++)glow(r()*160-80,-18+r()*7,r()*160-80,22+r()*37,0xada0fc,.4)
 const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
@@ -632,7 +635,7 @@ for(let j=0;j<28;j++){
 for(let s of [-1,1])box(14+s*2.35,1,87,.16,.13,14,wood)
 for(let j=0;j<28;j++){
  let a=j*tau/28
- if(cos(a)<-.92)continue
+ if(cos(a)<-.92||j===0)continue
  pine(14+20.5*sin(a),110+20.5*cos(a),6+7*r())}
 for(let j=0;j<330;j++){
  let x=14+42*r()-21,z=110+42*r()-21
@@ -930,40 +933,162 @@ let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De
 let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81],[5.46,103.45],[14,107],[25,115],[61.5,46]]
 const nightNames=['Vlindermaan','Grijnsdorp','Spiraalslot','Ogenvallei','De Waker','Kaarsenhof','Goudtroon','Gifketel']
 const angles=[.21,.294,.327,.105,.32,.334,.168,-.034]
-nightNames.forEach((name,i)=>{views.push([name,-350,2.38,10,angles[i],0]);starts.push([-350,8])})
-const realms=[],oldWorld=group(scene)
-for(let obj of [...scene.children])if(!obj.isLight&&![key.target,sky,hero,oldWorld].includes(obj))oldWorld.add(obj)
-let realm=null,returnPoint=null
-function activate(i){
- let idx=i-12
- if(realm)realm.root.visible=false
- realm=idx>=0?(realms[idx]??=nightWorld(idx)):null
- if(realm)realm.root.visible=true
- if(oldWorld.visible===!!realm)renderer.shadowMap.needsUpdate=true
- oldWorld.visible=!realm
- sky.material.uniforms.night.value=realm?idx+1:0
- scene.fog.color.set(realm?0x47368e:0x8976d9)
- scene.fog.density=realm?.008:.0115
+// The eight roads fan out from the same plaza. Local -Z points away from it.
+const districts=[],hubX=14,hubZ=250
+function radial(a,d){return [hubX-d*sin(a),hubZ-d*cos(a)]}
+const land=group(scene)
+cyl(14,-12.1,250,104,75,24,0x594a76,rough,96)
+cyl(14,-.522,250,104,104,1,0x31543e,rough,96)
+box(14,-27,250,400,2,400,0xada7ef,lit)
+for(let j=0;j<39;j++){
+ let a=j*tau/39,d=147+33*r()
+ if(cos(a)<.8)peak(...radial(a,d),23+r()*57,20+r()*12,r()*.3,j)
 }
+// A timber causeway starts on the far bank of the lily pond.
+for(let j=0;j<51;j++)box(14,.014,125+j*.5,5,.134,.483,j%2?wood:0x986346,rough)
+for(let s of [-1,1]){
+ box(14+s*2.35,1,137.5,.14,.12,24,brass)
+ for(let z=126;z<=150;z+=4){
+ cyl(14+2.35*s,.43,z,.15,.23,3.2,wood)
+ lantern(14+2.35*s,2.38,z)}}
+box(14,-.031,200,5.3,.092,100,0x877299,road)
+cyl(14,-.023,250,16,16,.144,0x917ead,road,64)
+for(let [d,w,c] of [[15,.16,brass],[6,.21,brass],[46,5.5,road],[49,.13,brass],[43,.13,brass]]){
+ part(new T.TorusGeometry(d,w===5.5?2.75:w,8,128),14,w===5.5?-.035:.015,250,1,1,w===5.5?.026:.34,c===road?0x83779a:c,c===road?road:solid,16,1,P/2)}
+// Floating star compass
+cyl(14,.29,250,3.8,4.2,.53,slate,wall,32)
+cyl(14,.6,250,3.66,3.78,.24,brass,solid,32)
+cyl(14,.74,250,3.52,3.52,.11,0x3976ff,lit,32)
+const compass=group(land,14,4,250)
+flush(land)
+for(let j=0;j<3;j++)part(new T.TorusGeometry(2.1+j*.31,.07,6,56),0,0,0,1,1,1,gold,lit,1,1,j*.85,.6*j)
+for(let s of [-1,1])cyl(0,s*.81,0,0,.94,1.64,0xa5ffff,lit,6,s<0?P:0)
+flush(compass);glow(14,4,250,8,0x41bfff)
+const treesStart=blocks.length
+for(let i=0;i<8;i++){
+ const a=(i+.5)*P/4,[x,z]=radial(a,72),[u,v]=radial(a,64)
+ const [bx,bz]=radial(a,34)
+ box(bx,-.021,bz,5.7,.095,48,0x736689,road,0,a)
+ for(let side of [-1,1])for(let d of [14,27,40,52]){
+ let [lx,lz]=radial(a,d);lx+=side*3.64*cos(a);lz-=side*3.64*sin(a)
+ cyl(lx,.84,lz,.103,.18,1.72,wood);lantern(lx,2.04,lz)}
+ views.push([nightNames[i],radial(a,62)[0],2.38,radial(a,62)[1],angles[i],a])
+ starts.push([u,v])
+ districts.push({a,x,z,c:cos(a),s:sin(a),id:i})
+}
+for(let j=0;j<320;j++){
+ let a=tau*r(),d=20+81*r(),[x,z]=radial(a,d)
+ if(Math.abs(d-46)<5||Math.abs(x-14)<4&&z<250||Math.abs(sin(4*a-P/2))*d<22||d>50&&Math.abs(sin(4*a-P/2))*d<85)continue
+ pine(x,z,4+10*r())
+}
+for(let j=0;j<1500;j++){
+ let a=tau*r(),d=18+80*r(),[x,z]=radial(a,d)
+ if(Math.abs(d-46)<3.5||Math.abs(x-14)<3&&z<250||Math.abs(sin(4*a-P/2))*d<16)continue
+ let h=.24+r()*.44
+ cyl(x,h*.5,z,.014,.07,h,0x469769,solid,4)
+ if(j%3===0)orb(x,h,z,.129,.124,.129,j%2?0xc194ff:gold,lit)}
+flush(land)
+const grove=blocks.splice(treesStart)
+views.push(['Sterplein',14,3,229,.095,P])
+starts.push([14,234])
+function localPoint(b,x,z){return [(x-b.x)*b.c-(z-b.z)*b.s,(z-b.z)*b.c+(x-b.x)*b.s]}
+function hits(list,x,z){return list.some(([u,v,r,s])=>s?Math.abs(x-u)<r&&Math.abs(z-v)<s:(x-u)**2+(z-v)**2<r*r)}
+function obstructed(x,z){
+ if(Math.hypot(x-14,z-250)<4.4||hits(grove,x,z))return true
+ for(let b of districts){
+ if(!b.world||Math.abs(x-b.x)>50||Math.abs(z-b.z)>50)continue
+ let [u,v]=localPoint(b,x,z),w=Math.abs(u)
+ if(hits(b.world.walls,u,v))return true
+ if(b.id===3&&Math.hypot(u+1.26,v-1.42)<1.07)return true
+ if(b.id===4&&(Math.hypot(u,v+38)<11.5||Math.hypot(u+17,v+32)<6.3))return true
+ if((b.id===2||b.id===5)&&(v< -15&&w<11||v>=-15&&v<13.8&&Math.abs(w-3.47)<.57))return true
+ if(b.id>=6&&(w<10.7&&v> -10&&v<12.8&&(w>9.2||v< -5||w<2.6&&v<(b.id===7?3.5:2)||Math.abs(w-7.9)<1&&[-7,-2,4,10].some(q=>Math.abs(v-q)<1))))return true
+ }
+ return false
+}
+const atlas=$('atlas'),ctx=atlas.getContext('2d')
+function toggleMap(){atlas.hidden=!atlas.hidden;$('map').setAttribute('aria-expanded',String(!atlas.hidden))}
+$('map').onclick=atlas.onclick=toggleMap
+function drawMap(p){
+ if(atlas.hidden)return
+ const g=ctx
+ g.setTransform(2,0,0,2,0,0)
+ g.clearRect(0,0,360,540)
+ g.translate(164,81)
+ g.scale(1.14,1.14)
+ function disk(x,z,r,fill,line='#a58c77'){
+ g.beginPath();g.arc(x,z,r,0,tau);g.fillStyle=fill;g.fill();g.strokeStyle=line;g.lineWidth=.85;g.stroke()}
+ function path(x,z,u,v,w=3){g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.strokeStyle='#c9a477';g.lineWidth=w;g.stroke()}
+ function label(x,z,text,size=12){
+ g.font=size+'px Georgia';g.textAlign='center';g.fillStyle='#ffedbd';g.lineWidth=3.5;g.strokeStyle='#15132d';g.strokeText(text,x,z);g.fillText(text,x,z)}
+ label(14,-43,'✧   V E S P E R V A L E   ✧',14)
+ for(let [x,z,r] of [[0,-24,14],[14,53,35],[-44,44,20],[46,46,21],[14,110,23],[14,250,104]])disk(x,z,r,'#234052')
+ path(0,-24,0,44);path(-44,44,61,44);path(14,53,14,109);path(14,125,14,250)
+ disk(14,116,7,'#4797ca')
+ disk(14,250,46,'transparent','#d2a770')
+ for(let b of districts){
+ path(14,250,b.x,b.z,2)
+ disk(b.x,b.z,4,'#edbb71')
+ let x=14-97*b.s,z=250-98*b.c
+ label(x,z+3,nightNames[b.id])}
+ disk(14,250,7,'#9891ff')
+ for(let [x,z,name] of [[0,-18,'Maanbrug'],[-62,36,'Stermolen'],[0,60,'Sintelwoud'],[63,36,'Zonnedal'],[55,111,'Leliemeer'],[14,270,'Sterplein']])label(x,z,name)
+ label(14,387,'▲  Jij   ·   Tik om te sluiten',11)
+ g.translate(p.x,p.z);g.rotate(-yaw)
+ g.fillStyle='#88fffa';g.strokeStyle='#081024';g.lineWidth=1.5
+ g.beginPath();g.moveTo(0,-10);g.lineTo(6,7);g.lineTo(0,4);g.lineTo(-6,7);g.closePath();g.fill();g.stroke()
+}
+
+let returnPoint=null
+function landscape(p){
+ let blend=T.MathUtils.smoothstep(p.z,129,181)
+ let nearest=null,best=Infinity
+ for(let b of districts){
+ let distance=Math.hypot(p.x-b.x,p.z-b.z)
+ if(distance<best){best=distance;nearest=b}
+ if(!b.world&&(distance<105||free&&distance<180)){
+ b.world=nightWorld(b.id);b.world.root.position.set(b.x,0,b.z);b.world.root.rotation.y=b.a
+ }
+ if(b.world){
+ b.world.root.visible=distance<(free?181:106)
+ if(b.world.root.visible)b.world.animate(t)
+ }}
+ let label=views[view][0]
+ if(p.z>130){
+ label=p.z<152?'Sterrenbrug':best<31?nightNames[nearest.id]:Math.hypot(p.x-14,p.z-250)<19?'Sterplein':'Sterrenweg'
+ }else if(view>=12){
+ let dist=Infinity
+ for(let i=0;i<12;i++){
+ let d=Math.hypot(p.x-starts[i][0],p.z-starts[i][1])
+ if(d<dist){dist=d;label=views[i][0]}}
+ }
+ let title='✧  '+label+'  ✧'
+ if($('name').textContent!==title)$('name').textContent=title
+ drawMap(p)
+ compass.rotation.y=t*.66;compass.position.y=4+.4*sin(t*1.6)
+ let night=sky.material.uniforms
+ night.night.value=nearest.id+1;night.mixNight.value=blend
+ night.tint.value=1-T.MathUtils.smoothstep(14,29,best)
+ scene.fog.color.set(0x8976d9).lerp(nightFog,blend)
+ scene.fog.density=.0115+.002*blend
+ return blend
+}
+const moonKey=new C(0xa6b5ff),nightFog=new C(0x47368e)
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){if(x<-290)return .104;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .092;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
- if(x<-290){
- let u=x+350
- if(Math.abs(u)>2.79||z>10.9||z< -12.4)return false
- if(view>=18&&z<(view===19?3.43:1.75))return false
- if(view===15&&Math.hypot(u+1.26,z-1.42)<1.07)return false
- return true}
+ if(z>=129&&z<=150&&Math.abs(x-14)<1.98)return true
+ if(z>=146)return Math.hypot(x-14,z-250)<103&&!obstructed(x,z)
  if(z<24&&Math.abs(x)<3.8)return Math.abs(x)<2.33&&z>-14.45
  if(!(Math.hypot(x-14,z-110)<22||(Math.abs(x-14)<1.86&&z>79&&z<94)||Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
  return !blocks.some(([u,v,r,s])=>s?Math.abs(x-u)<r&&Math.abs(z-v)<s:(x-u)**2+(z-v)**2<r*r)
 }
 function go(i){
  view=(i+views.length)%views.length
- activate(view);let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
+ let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
  if(free)cam.position.set(x,y,z)
- else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374,...angles][view]}
+ else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374,...angles,.121][view]}
 }
 function toggle(){
  free=!free;document.body.classList.toggle('free',free)
@@ -977,12 +1102,12 @@ $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').oncl
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
 function hideUI(){document.body.classList.toggle('clean')}
 $('eye').onclick=hideUI
-onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
+onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
 onkeyup=e=>keys[e.code]=0
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
 if(e.pointerId===look){yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
-onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#music,#eye"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
+onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dz=0;knob.style.transform=''}if(e.pointerId===look)look=null;if(e.target.id)keys[e.target.id]=0}
 onblur=()=>{keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
@@ -1014,18 +1139,14 @@ if(free){
  let height=Math.max(.56,2.55-reach*sin(pitch-.1)),d=reach*cos(pitch)
  let cx=p.x+sin(yaw)*d,cz=p.z+cos(yaw)*d
  for(let j=1;j<=16;j++){let f=j/16
- if(blocks.some(([x,z,r,s])=>s&&Math.abs(p.x+sin(yaw)*d*f-x)<r&&Math.abs(p.z+cos(yaw)*d*f-z)<s)||cz<-15&&Math.abs(cx)<4&&p.z+cos(yaw)*d*f<-15){
+ if((p.z>146?obstructed(p.x+sin(yaw)*d*f,p.z+cos(yaw)*d*f):blocks.some(([x,z,r,s])=>s&&Math.abs(p.x+sin(yaw)*d*f-x)<r&&Math.abs(p.z+cos(yaw)*d*f-z)<s))||cz<-15&&Math.abs(cx)<4&&p.z+cos(yaw)*d*f<-15){
  d=Math.max(1,d*(j-1)/16);break}}
  let target=cam.aspect<.8?2.56:2.08
  if(d<reach*.64){height=Math.max(3.55,height);target=1.31}
  cam.position.set(p.x+sin(yaw)*d,p.y+height,p.z+cos(yaw)*d)
  cam.rotation.set(Math.atan2(target-p.y*.01-height,d),yaw,0,'YXZ')
 }
-if(!free && !realm && hero.position.z < -13.6 && Math.abs(hero.position.x)<2.33)go(12)
-if(realm){
- realm.animate(t)
- if(!free&&Math.hypot(hero.position.x+350,hero.position.z-realm.gateZ)<1.06)go(view===19?0:view+1)
-}
+let blend=landscape(free?cam.position:hero.position)
 if(free)stride*=Math.exp(-dt*12)
 body.position.y=.014*sin(2.6*t)+stride*(.055*Math.abs(sin(phase))-.028)
 body.rotation.z=.046*stride*cos(phase)
@@ -1034,14 +1155,15 @@ for(let {arm,s} of arms)arm.rotation.x=.12-stride*s*.53*sin(phase)
 lamp.rotation.x=-arms[1].arm.rotation.x+.14*sin(t*4)*stride
 cloak.rotation.x=-.14-stride*(.54+.12*sin(phase))-.04*sin(3*t)
 sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t*.32
+
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
 residents.forEach((g,j)=>{g.rotation.y=.108*sin(t*1.39+j*2);g.position.y=.015+.027*sin(2*t+j);g.rotation.x=.024*sin(t*1.81+j)})
 
-if(!realm){life(t);flicker(t);sunshine(t,dt);fly(t)}
+if(blend<1){life(t);flicker(t);sunshine(t,dt);fly(t)}
 let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)*(1-T.MathUtils.smoothstep(cam.position.z,64,81))
 sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.time.value=t
 ambient.intensity=1.28+day*.64;key.intensity=2.36+day*1.5;key.color.set(0xb7caff).lerp(new C(0xffe2b2),day)
-if(realm){ambient.intensity=1.48;key.intensity=2.89;key.color.set(0xa6b5ff)}
+ambient.intensity+=blend*.2;key.intensity+=blend*.53;key.color.lerp(moonKey,blend)
 water.offset.y=t*.62;dust.position.y=.6*sin(t*.71);dust.position.x=sin(t*.32);sigil.material.rotation=t*.24
 camp.intensity=18+sin(t*12)*2+sin(t*17)
 for(let {m,f,y,j} of flames){m.scale.y=f*(1.02+.58*sin(t*7+j*3)+.29*sin(t*11+j));m.position.y=y+.32*f+m.scale.y*.5;m.rotation.z=.23*sin(t*6+j)}
