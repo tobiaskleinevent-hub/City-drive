@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=houses9)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=creatures10)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -24,10 +24,14 @@ De zon wordt wakker als je het marktplein nadert. Ze volgt de ridder met haar og
 
 ## Eén wereld
 
-Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=houses9#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=creatures10#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
 
 Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.
 
 ## Huizen
 
 De 33 woningen hebben een eigen gevel, dakprofiel en uithangbord. Verken de dorpen met de pijltjes of loop door de straten. Bekijk de zijgevels en daken met Freecam. De woningen hebben alleen een buitenkant.
+
+## Wezens van de nacht
+
+Kijk met Freecam naar de spiraalogen boven het kasteel, de blauw oplichtende aders van de Waker en de kroon van de goblinkoning. De ogen volgen je beweging of draaien in spiralen. Bij het kampvuur hebben de magiër en zijn gezelschap nieuwe gezichtsdetails en accessoires.

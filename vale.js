@@ -97,6 +97,31 @@ for(let a of [x,x+n]){let l=42+35*r(),grad=g.createLinearGradient(a,y,a+6,y+h);[
 x+=b}}
 for(let i=0;i<16000;i++){g.fillStyle=r()<.5?'#120c2420':'#ffffff15';g.fillRect(r()*n,r()*n,r()*15,r()*6)}grain(g,n,76)})}
 const wall=stone(10,5),road=stone(8,6),tile=stone(14,11),rough=canvas(256,(g,n)=>{g.fillStyle='#aaa';g.fillRect(0,0,n,n);for(let j=0;j<7000;j++){g.fillStyle=r()<.5?'#19152940':'#fff4';g.fillRect(r()*n,r()*n,r()*8,r()*13)}grain(g,n,95)})
+// Small shared meshes and a repeatable mineral pattern for the celestial figures.
+const cornea=new T.SphereGeometry(1,32,20),enamel=new T.BoxGeometry(1,1,1,4,4,3)
+{
+ const p=enamel.attributes.position
+ for(let i=0;i<p.count;i++){
+ let v=new V().fromBufferAttribute(p,i),q=v.clone().clampScalar(-.31,.31)
+ v.sub(q).normalize().multiplyScalar(.19).add(q)
+ p.setXYZ(i,v.x*(1+.09*v.y),v.y,v.z)}
+ enamel.computeVertexNormals()
+}
+const patina=canvas(512,(g,n)=>{
+ let img=g.createImageData(n,n),d=img.data
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+ let u=tau*i/n,v=tau*j/n,k=(i+j*n)*4
+ let a=u*4+sin(v*5+sin(u*3))+sin(u*19+v*12)*.17+.083*sin(61*u-44*v)
+ let b=v*6+cos(a*1.5+u)+.17*sin(u*13-v*17)
+ let h=.48*sin(2*a+sin(b*2))+.31*cos(3*b-a)+.13*sin(9*a+7*b)+.08*cos(22*a-13*b)
+ let vein=Math.pow(1-Math.abs(h),9),m=162+53*h+99*vein+15*sin(87*u+33*v)
+ d[k]=m*.961;d[k+1]=m;d[k+2]=m+38*vein;d[k+3]=255}
+ g.putImageData(img,0,0)
+})
+const sculptGeo=new T.SphereGeometry(1,32,22)
+function sculpt(x,y,z,w,h,d,c,m=patina,rz=0){
+ part(sculptGeo,x,y,z,w,h,d,c,m,1.6,1,0,0,rz)}
+
 const halo=canvas(128,g=>{let f=g.createRadialGradient(64,64,0,64,64,64);[1,.52,.15,0].forEach((v,i)=>f.addColorStop([0,.13,.43,1][i],'rgba(255,255,255,'+v+')'));g.fillStyle=f;g.fillRect(0,0,128,128)})
 function glow(x,y,z,size,color,opacity=.65,map=halo){let s=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));s.position.set(x,y,z);s.scale.setScalar(size);scene.add(s);return s}
 const sky=new T.Mesh(new T.SphereGeometry(390,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},mixNight:{value:0},tint:{value:0},time:{value:0},day:{value:0}},vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
@@ -220,7 +245,7 @@ for(let m=0;m<8;m++){
 cyl(x,Y,z,0,w,h*.36,j%2?0x195352:0x154348,rough,9)
 for(let k=0;k<6;k++){let a=k*tau/6;cyl(x+w*.72*sin(a),Y-h*.124,z+w*.72*cos(a),w*.32,.012,h*(.12+r()*.12),0x21544e,rough,4)}}}
 flush(scene);island(14,0,53,36)
-for(let i=0;i<145;i++){let a=r()*tau,R=7+r()*23,x=sin(a)*R,z=42+cos(a)*R;if(Math.hypot(x-14,z-53)>35||Math.abs(x)<4||Math.abs(z-44)<3||x>24)continue;pine(x,z,4+r()*13)}
+for(let i=0;i<145;i++){let a=r()*tau,R=7+r()*23,x=sin(a)*R,z=42+cos(a)*R;if(Math.hypot(x-14,z-53)>35||Math.abs(x)<4||Math.abs(z-44)<3||x>24)continue;if(Math.hypot(x-5,z-48)<2.6)x+=5;pine(x,z,4+r()*13)}
 for(let j=0;j<700;j++){let x=r()*35-15,z=27+r()*34;if(Math.hypot(x-14,z-53)>34||Math.abs(x)<3)continue
 let h=.13+r()*.38;for(let s of [-1,0,1])cyl(x+s*.11,h*.42,z,0,.065,h,0x72974a,solid,3,-s*.55)
 if(j%12===0){cyl(x,.3,z,.06,.12,.6,edge);orb(x,.59,z,.33,.23,.33,j%3?0xff7598:gold,lit);glow(x,.59,z,1.6,0xff8822)}}
@@ -284,10 +309,41 @@ if(wizard){
  o(-.32,3.534,0,.112,.127,.118,brassColor)
  for(let k=0;k<6;k++)o(.34*sin(k*1.047),2.548,.34*cos(k*1.047),.03,.026,.031,0xffdbad)
 }
+ // Stitched hems, beard locks, bent hat tips and individual accessories.
+ for(let j=0;j<14;j++){
+ let ang=j*tau/14,u=.534*sin(ang),d=.534*cos(ang)
+ o(u,.631,d,.023,.042,.026,brassColor)}
+ for(let s of [-1,1]){
+ for(let j=0;j<5;j++){
+ let u=s*(.036+j*.068),d=.606-j*j*.012
+ o(u,1.232+j*.035,d,.046,.265-.024*j,.038,j%2?hair:0xffe6c6,-s*.13)}
+ o(s*.342,1.96,.237,.097,.128,.108,hair,s*.36)
+ o(s*.562,1.777,.117,.038,.045,.026,brassColor)
+ for(let j=0;j<3;j++)o(s*(.226+.031*j),1.683+.023*(j%2),.402-j*.019,.012,.014,.013,0x9a4632)}
+ if(color===0x4c792a||wizard){
+ for(let s of [-1,1]){
+ part(new T.TorusGeometry(.117*f,.012*f,6,22),...loc(.172*s,1.809,.527),1,1,1,brassColor,solid,1,1,0,a)}
+ o(0,1.829,.538,.065,.016,.016,brassColor)}
+ if(wizard){
+ for(let j=0;j<13;j++){
+ let ang=j*2.4
+ o(.793*sin(ang),2.158,.735*cos(ang),.034,.046,.034,brassColor)}
+ for(let s of [-1,1])for(let j=0;j<5;j++)o(.62+s*.127*sin(j*.64),2.351+.073*j,.42,.029,.054,.03,brassColor)
+ }else{
+ o(-.34,2.432,.291,.097,.241,.046,color,.46)
+ o(-.308,2.39,.328,.017,.24,.018,brassColor,.46)}
+
 if(wizard){let [X,Y,Z]=loc(.62,1.22,.42);cyl(X,Y,Z,.06,.087,Y*2,wood,rough);orb(X,Y*2,Z,.135,.24,.135,0xffbe47,lit);resident.add(glow(X,Y*2,Z,1.4,gold))}flush(resident)}
 person(0,39.46,0,true,0x332997);person(-2.28,41.4,1,false,0x425ab5);person(2.4,41,-.98,false,0x4c792a);person(-2.15,43.74,2.2,false,0x7f344b)
 for(let s of [-1,1]){let x=s*1.52,z=43.28;blocks.push([x,z,.68])
-orb(x,.47,z-.2,.254,.362,.149,0xc0df63)
+for(let j of [-1,1]){
+ orb(x+.096*j,.976,z-.355,.019,.016,.014,0x152b18)
+ orb(x+.29*j,.902,z-.254,.064,.029,.039,0xf19365)
+ orb(x+.224*j,1.15,z+.035,.174,.198,.17,0x458932)
+ for(let i=0;i<6;i++)orb(x+j*(.122+.147*sin(i*1.6)),.821-.09*i,z+.261,.043,.039,.037,0x9ac442)
+ for(let i=0;i<3;i++)orb(x+.332*j+.065*(i-1),.266,z-.313,.038,.041,.073,0xc2cb59)}
+ orb(x,.451,z-.269,.223,.289,.085,0xc6d657)
+ orb(x,.47,z-.2,.254,.362,.149,0xc0df63)
 for(let j of [-1,1]){orb(x+j*.338,.518,z-.024,.105,.27,.112,0x45982f,solid,.41*j)
 orb(x+j*.235,1.19,z-.182,.026,.032,.024,0xffffff)
 for(let i=-1;i<=1;i++)orb(x+j*.34+i*.085,.129,z-.36,.049,.048,.161,0x85b94c)}
@@ -556,11 +612,18 @@ for(let j=0;j<28;j++){
  }
 }
 flush(corona)
-orb(0,0,0,8,8,6.45,sun,rough)
-orb(0,-.8,6.42,.84,1.93,1.02,0xff832e,rough)
-orb(0,-1.79,6.84,.85,.58,.68,0xff9738,rough)
+sculpt(0,0,0,8,8,6.45,0xff6821,patina)
+sculpt(0,-.8,6.42,.84,1.93,1.02,0xff832e,rough)
+sculpt(0,-1.79,6.84,.85,.58,.68,0xff9738,rough)
 for(let s of [-1,1]){
- orb(4.09*s,-1.53,5.47,1.96,1.54,.87,0xff7025,rough)
+ sculpt(s*.608,-1.86,6.776,.49,.374,.492,0xf26418,rough)
+ orb(s*.557,-2.019,7.194,.211,.106,.08,0x711f0c,solid,s*.27)
+ for(let j=0;j<3;j++){
+ let path=new T.CatmullRomCurve3([new V(s*1.36,.32-j*.17,6.47),new V(s*2.88,-.14-j*.127,6.56),new V(s*4.76,.378-j*.13,5.67)])
+ part(new T.TubeGeometry(path,15,.043,5),0,0,0,1,1,1,0xb83312)}
+}
+for(let s of [-1,1]){
+ sculpt(4.09*s,-1.53,5.47,1.96,1.54,.87,0xff7025,rough)
  for(let j=0;j<4;j++)orb(s*(3.46+.47*j),-1.05-.29*sin(j),6.36-j*.085,.084,.085,.083,0xffcf51,lit)
 }
 for(let s of [-1,1])for(let q of [-1,1])box(s*.41,4.39+q*.69,5.48-q*.39,.082,1.73,.1,gold,lit,q*s*.54,0,-.48)
@@ -594,7 +657,8 @@ for(let s of [-1,1]){
  let eyeball=new T.Mesh(new T.SphereGeometry(1,36,22),mat)
  eyeball.scale.set(2.16,1.4,.89);socket.add(eyeball)
  let brow=group(sol,s*3.03,3.11,5.92)
- orb(0,0,0,1.96,.249,.267,0x76240e,rough)
+ let arch=new T.CatmullRomCurve3([new V(-1.96*s,-.22,.11),new V(-.78*s,.24,.19),new V(.83*s,.276,-.21),new V(1.95*s,-.27,-1.08)])
+ part(new T.TubeGeometry(arch,24,.24,8),0,0,0,1,1,1,0x76240e,rough)
  flush(brow);eyes.push({s,brow,u:mat.uniforms})}
 for(let line of [false,true]){
  let points=[]
@@ -728,15 +792,25 @@ glow(-44,3.8,56.7,11,0x47bfff,.72)
 const flock=[]
 for(let j=0;j<7;j++){
 let bat=new T.Group();scene.add(bat);flock.push(bat)
+if(j===0)flush(scene)
+orb(0,0,0,.187,.178,.447,0x25183c)
+orb(0,.082,.313,.19,.176,.185,0x21142b)
+for(let side of [-1,1]){
+ cyl(side*.107,.29,.298,0,.083,.237,0x281737,solid,6,-side*.29)
+ orb(side*.076,.108,.475,.031,.033,.021,0xff9434,lit)}
+flush(bat)
 for(let s of [-1,1]){
 let sh=new T.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.47,.78,1.17,.23);sh.lineTo(1.38,-.16);sh.quadraticCurveTo(.82,.09,.74,-.27);sh.quadraticCurveTo(.37,-.07,0,-.55)
-let wing=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x100b23,side:T.DoubleSide}));wing.scale.x=s;bat.add(wing)}}
+let wing=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x100b23,side:T.DoubleSide}));wing.scale.x=s;bat.add(wing);wing.name="wing"}}
 
 function flush(target){for(let [m,b] of batches){let g=new T.BufferGeometry()
 for(let [k,v] of Object.entries({position:b.p,normal:b.n,color:b.c,uv:b.uv}))g.setAttribute(k,new T.Float32BufferAttribute(v,k==='uv'?2:3))
 g.setIndex(b.i);let map=m.isTexture?m:null
-let material=m===lit?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,map,bumpMap:map?.userData.enamel?null:map,bumpScale:m===rough?.086:.26,shininess:m===solid?38:14,specular:m===road?0x998ccd:m===solid?0x695986:0x292340})
+let material=m===lit?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,map,bumpMap:map?.userData.enamel?null:map,bumpScale:m===patina?.067:m===rough?.086:.26,shininess:m===solid?38:14,specular:m===road?0x998ccd:m===solid?0x695986:0x292340})
 let mesh=new T.Mesh(g,material)
+if(m===patina){
+ material.emissive.set(0x302762);material.emissiveMap=patina
+ material.shininess=26;material.specular.set(0x745d9a)}
 if(m!==lit){embellish(material);mesh.receiveShadow=true;mesh.castShadow=target===scene}
 target.add(mesh)}
 batches.clear()}
@@ -954,7 +1028,14 @@ function villager(x,z,rx,rz,shirt,cap,cook=false){
  orb(s*.254,1.565,.292,.081,.044,.033,0xdc6957)
  orb(s*.124,1.451,.398,.157,.068,.071,hair,-s*.27)
  for(let j=0;j<3;j++)orb(s*.351,1.789-j*.143,-.052,.114,.171,.221,hair)}
+ for(let s of [-1,1]){
+ orb(s*.417,1.66,.08,.063,.089,.036,0xcb6243)
+ for(let j=0;j<4;j++)orb(s*(.172+j*.036),1.617+.027*sin(j*3),.354-j*.023,.011,.011,.014,0xad4f34)
+ for(let j=0;j<3;j++)orb(s*.208,1.225-j*.151,cook?.418:.327,.026,.026,.025,brass)}
  if(cook){
+ box(0,.841,.417,.314,.204,.039,0xe2bf9a,rough)
+ box(0,.907,.439,.336,.026,.023,0xb04632)
+ cyl(0,2.014,0,.44,.448,.053,0xb04632)
  cyl(0,2.074,0,.406,.445,.299,0xfff4dd)
  for(let j=0;j<7;j++)orb(.298*cos(j*.9),2.321,.298*sin(j*.9),.256,.336,.257,0xfff7ee)
  orb(0,2.397,0,.34,.335,.34,0xfff7ee)
@@ -1382,7 +1463,7 @@ let elapsed=clock.getDelta(),dt=Math.min(.07,elapsed);
 if(t>3&&elapsed<.5){
 slowFrames=Math.max(0,slowFrames+(elapsed>.044?1:-1))
 if(slowFrames>36&&quality>1){quality=quality>1.3?1.19:.96;slowFrames=0;resize()}}t+=dt
-flock.forEach((b,j)=>{let a=t*.22+j*.84;b.position.set(17*sin(a),15+6*sin(3*a+j),-16+9*cos(a));b.rotation.y=.53*sin(a);b.children.forEach((w,i)=>w.rotation.z=(i?1:-1)*.63*sin(t*6+j))})
+flock.forEach((b,j)=>{let a=t*.22+j*.84;b.position.set(17*sin(a),15+6*sin(3*a+j),-16+9*cos(a));b.rotation.y=.53*sin(a);b.children.forEach(w=>{if(w.name==="wing")w.rotation.z=Math.sign(w.scale.x)*.63*sin(t*6+j)})})
 let speed=dt*(keys.ShiftLeft?19:6),k=c=>keys[c]||0
 let xAxis=dx+k('KeyD')-k('KeyA'),zAxis=dz+k('KeyS')-k('KeyW'),len=Math.hypot(xAxis,zAxis)
 if(free){
