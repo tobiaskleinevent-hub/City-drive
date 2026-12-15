@@ -8,7 +8,13 @@ button,#pad{border:1px solid #f7dda753;background:#0b082685;color:inherit;border
 @media(pointer:fine){aside,#pad{display:none}}@media(pointer:coarse),(max-width:660px){#tip{display:none}}
 #mode{position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 51px);left:50%;transform:translateX(-50%);width:113px;height:32px;font-size:14px;border-radius:20px;z-index:3}
 body:not(.free) aside{display:none}
-</style><button id="mode">✧  Freecam</button>
+#music{position:fixed;z-index:4;right:18px;bottom:max(28px,calc(env(safe-area-inset-bottom) + 10px));display:flex;align-items:center;gap:4px}
+#music button{font:14px Georgia;width:69px;height:40px;border-radius:26px}
+#music label{display:grid;place-items:center;width:37px;height:37px;border:1px solid #f7dda753;background:#0b082685;border-radius:50%;font-size:21px;cursor:pointer}
+.free #music{bottom:max(148px,calc(env(safe-area-inset-bottom) + 130px))}
+@media(max-height:500px){#music,.free #music{bottom:auto;top:15px;right:9px}}
+@media(max-width:890px){#tip{display:none}}
+</style><div id="music"><button id="sound" aria-label="Muziek aan of uit">♫  Uit</button><label title="Eigen muziek kiezen" aria-label="Eigen muziek kiezen">＋<input hidden type="file" id="song" accept="audio/*"></label></div><button id="mode">✧  Freecam</button>
 <nav><button id="prev" aria-label="Vorige">‹</button><button id="name" title="Terug naar startpunt"></button><button id="next" aria-label="Volgende">›</button></nav>
 <div id="pad"><i></i></div><aside><button id="up" aria-label="Stijgen">↑</button><button id="down" aria-label="Dalen">↓</button></aside><div id="tip">WASD · Sleep om te kijken · Shift sprint · F freecam · Q/E hoogte · H interface</div>
-<script src="three.js"></script><script src="vale.js?v=2"></script></html>
+<script src="three.js"></script><script src="vale.js?v=3"></script><script src="music.js?v=3"></script></html>

@@ -95,7 +95,7 @@ for(let j=0;j<20;j++)glow(s*12+r()*9-4,-16-r()*6,-10+r()*6,14,0xaabaff,.5)
 for(let j=0;j<6;j++){let x=s*(25+r()*48),z=-33+r()*55,y=2+r()*22;island(x,y,z,3+r()*4);tower(x,y,z,1.1,4+r()*6)}
 }
 water.repeat.set(2,3)
-for(let j=0;j<94;j++){let a=j*tau/94,R=88+r()*70,h=25+r()*60;cyl(sin(a)*R,-34+h/2,cos(a)*R,.1,18+r()*18,h,0x423776,rough,7,r()*.48-.24)}
+for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76?162:88)+r()*70,h=25+r()*60;cyl(sin(a)*R,-34+h/2,cos(a)*R,.1,18+r()*18,h,0x423776,rough,7,r()*.48-.24)}
 box(0,-25,0,350,2,350,0xafabff,lit)
 for(let j=0;j<80;j++)glow(r()*160-80,-18+r()*7,r()*160-80,22+r()*37,0xada0fc,.4)
 const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
@@ -377,17 +377,196 @@ lamp.add(aura,torch)
 shadow(0,0,1.68,1.2,.032)
 let shade=scene.children.at(-1);hero.add(shade)
 
+// The southern island
+island(14,0,110,23)
+function lantern(x,y,z){
+ cyl(x,y,z,.23,.23,.62,0xffb94a,lit,8)
+ for(let s of [-1,1])cyl(x,y+s*.355,z,.24,.31,.11,wood,solid,8)
+ for(let j=0;j<4;j++)cyl(x+.19*cos(j*P/2),y,z+.19*sin(j*P/2),.027,.027,.69,wood)
+ glow(x,y,z,2.6,0xff721d,.79)}
+for(let j=0;j<28;j++){
+ let z=80+j*.51
+ box(14,.012,z,5,.155,.48,j%2?0xa35d49:0x9b624c,rough)
+ if(j%5===0){
+ for(let s of [-1,1]){let x=14+s*2.35
+ cyl(x,1.58,z,.13,.19,4.36,wood,rough)
+ lantern(x-s*.52,3.15,z)}
+ box(14,3.82,z,6,.22,.26,wood);box(14,4.04,z,6.6,.19,.68,roof,tile)
+ }}
+for(let s of [-1,1])box(14+s*2.35,1,87,.16,.13,14,wood)
+for(let j=0;j<28;j++){
+ let a=j*tau/28
+ if(cos(a)<-.92)continue
+ pine(14+20.5*sin(a),110+20.5*cos(a),6+7*r())}
+for(let j=0;j<330;j++){
+ let x=14+42*r()-21,z=110+42*r()-21
+ if(Math.hypot(x-14,z-110)>20||Math.hypot(x-14,z-116)<8||Math.abs(x-14)<2||Math.abs(z-104)<2)continue
+ for(let k=-1;k<=1;k++)cyl(x+k*.1,.18,z,.002,.075,.22+r()*.4,0x459477,solid,4,-k*.42)
+ if(j%4===0)orb(x,.38,z,.127,.1,.127,j%8?0xff7cba:gold,lit)}
+for(let j=0;j<110;j++){
+ let x=j<57?14+2.7*r()-1.35:4+r()*22,z=j<57?94+r()*15:103+r()*2.2
+ orb(x,.003,z,.57,.047,.46,j%2?slate:edge,rough)}
+// Soup kitchen
+blocks.push([5,100,1.44],[5,98.5,.83],[1.5,100,1.16,2.3],[8.65,100,1,2.2])
+for(let x of [1.5,8.65]){
+ box(x,.83,100,1.4,.16,4.1,wood,rough)
+ for(let z of [98.35,101.65])box(x,.44,z,1.12,.84,.21,wood)
+ for(let j=0;j<15;j++){
+ let z=98.35+r()*3.2,u=x+r()-.5
+ orb(u,1.05,z,.152,.162,.148,j%2?0xff532a:0xe69639)
+ cyl(u,1.25,z,.046,.023,.14,0x69bb4d)}
+ lantern(x,1.64,98.22)}
+for(let x of [1,9]){
+ cyl(x,2,97,.19,.24,4.1,wood,rough)
+ for(let s of [-1,1])box(x+s*.71,3.6,97,1.9,.16,.21,wood,solid,s*.53)}
+for(let j=0;j<17;j++){
+ let x=1+j*.5,y=3.98-.9*sin(P*j/16)
+ box(x,y,97,.55,.073,.08,wood,solid,-.335*cos(P*j/16))
+ if(j%4===2)lantern(x,y-.43,97)
+ else cyl(x,y-.33,97,.222,.005,.63,j%2?0xb6305f:0x308d90,solid,4)}
+fire(5,0,100,.66)
+for(let j=0;j<3;j++)cyl(5+.55*cos(j*tau/3),.4,100+.55*sin(j*tau/3),.071,.11,.8,iron)
+orb(5,.84,100,.88,.55,.88,iron)
+cyl(5,1.2,100,.85,.82,.39,iron)
+cyl(5,1.38,100,.88,.88,.094,steel)
+cyl(5,1.434,100,.782,.782,.018,0xf68427,lit,32)
+for(let j=0;j<18;j++){let a=j*2.4,rho=.68*Math.sqrt(j/18)
+ orb(5+rho*cos(a),1.455,100+rho*sin(a),.068,.036,.088,j%2?0xaedc5e:0xffeba8)}
+for(let s of [-1,1])orb(5+s*.89,1.18,100,.18,.079,.12,steel)
+glow(5,1.55,100,2.3,0xff8620)
+for(let x of [2,8])pine(x,95,9)
+house(5,91.8,0,2)
+// Lily pond
+blocks.push([14,116,7.36],[25,103,4.14])
+cyl(14,.063,116,7.15,7.15,.095,0x124279,solid,52)
+for(let j=0;j<54;j++){
+ let a=j*tau/54
+ orb(14+7.13*sin(a),.084,116+7.13*cos(a),.56,.14+r()*.23,.47,slate,rough)}
+for(let j=0;j<30;j++){
+ let a=j*2.4,h=6.6*Math.sqrt(j/30),x=14+h*sin(a),z=116+h*cos(a)
+ cyl(x,.14,z,.49,.5,.047,0x318265,solid,10)
+ if(j%2)continue
+ for(let i=0;i<7;i++){let b=i*tau/7
+ orb(x+.147*cos(b),.256,z+.147*sin(b),.118,.174,.095,0xff9dda,lit,.76,b)}
+ glow(x,.44,z,1.8,0xff48ab,.56)}
+for(let j=0;j<8;j++){
+ let a=j*tau/8,x=14+3.1*cos(a),z=116+3.1*sin(a)
+ cyl(x,2.26,z,.169,.21,4.5,wood,rough)
+ lantern(x,3.56,z)}
+cyl(14,.41,116,3.66,3.86,.64,edge,wall,8)
+for(let j=0;j<3;j++){
+ cyl(14,5.08+j*1.17,116,2.27-j*.99,4.72-j*1.31,1.58,0x397985,tile,8)
+ cyl(14,4.28+j*1.17,116,4.75-j*1.31,4.71-j*1.31,.119,gold,solid,8)}
+orb(14,8.41,116,.26,.54,.26,gold,lit)
+// Observatory
+cyl(25,2.77,103,3.56,3.95,5.54,slate,wall,24)
+for(let j=0;j<16;j++){let a=tau*j/16
+ box(25+3.73*sin(a),3.62,103+3.73*cos(a),.55,1.98,.23,j%3?0xffc674:0x94eaff,lit,0,a)}
+for(let y of [.26,2.4,5.52])cyl(25,y,103,4.02,4.05,.26,edge,wall,24)
+orb(25,5.43,103,3.87,3.78,3.87,0x314587,tile)
+for(let j=0;j<12;j++){let a=j*tau/12
+ for(let i=0;i<7;i++){let b=i*.211
+ orb(25+3.89*sin(a)*cos(b),5.78+3.76*sin(b),103+3.89*cos(a)*cos(b),.091,.102,.093,gold,lit)}}
+for(let s of [-1,1])tower(25+s*5.7,0,99,1.52,6)
+blocks.push([19.3,99,2.14],[30.7,99,2.14])
+flush(scene)
+const globe=group(scene,25,11.9,103)
+for(let i=0;i<3;i++){
+ let ring=new T.Mesh(new T.TorusGeometry(1.95+i*.31,.058,6,56),new T.MeshBasicMaterial({color:i===1?0x86dfff:gold}))
+ ring.rotation.set(i*.89,i*.52,.24);globe.add(ring)}
+orb(0,0,0,1.15,1.15,1.15,0x83dcff,lit)
+flush(globe);glow(25,11.95,103,8,0x358aff,.85)
+const steam=Array.from({length:10},()=>glow(5,2,100,1,0xffe6d4,.23))
+const rings=[]
+for(let j=0;j<10;j++){let o=new T.Mesh(new T.RingGeometry(.963,1,40),new T.MeshBasicMaterial({color:0xbadfff,transparent:true,opacity:.26,depthWrite:false}));o.rotation.x=-P/2;o.position.set(14+5*cos(j*.628),.122,116+5*sin(j*.628));scene.add(o);rings.push(o)}
+// Villagers use local coordinates. Their feet, hands and torsos move separately.
+const walkers=[]
+function villager(x,z,rx,rz,shirt,cap,cook=false){
+ let root=group(scene,x,0,z),trunk=group(root),feet=[],hands=[],skin=0xe99567
+ let hair=cook?0xffeed9:cap===0x428e88?0x783c27:0xe4c7a2
+ cyl(0,1.03,0,.331,.424,.84,shirt)
+ cyl(0,.84,0,.417,.422,.115,wood)
+ box(0,.84,.434,.148,.113,.052,gold)
+ orb(0,1.668,0,.403,.433,.378,skin)
+ orb(0,1.584,.404,.119,.125,.129,skin)
+ orb(0,1.519,-.162,.45,.47,.29,hair)
+ for(let s of [-1,1]){
+ orb(s*.406,1.665,0,.122,.161,.094,skin)
+ orb(s*.157,1.706,.338,.081,.089,.056,0xfff0cf)
+ orb(s*.151,1.707,.388,.043,.066,.029,0x23162a)
+ orb(s*.147,1.728,.413,.014,.019,.011,0xffffff)
+ orb(s*.15,1.836,.354,.112,.037,.036,hair,.17*s)
+ orb(s*.254,1.565,.292,.081,.044,.033,0xdc6957)
+ orb(s*.124,1.451,.398,.157,.068,.071,hair,-s*.27)
+ for(let j=0;j<3;j++)orb(s*.351,1.789-j*.143,-.052,.114,.171,.221,hair)}
+ if(cook){
+ cyl(0,2.074,0,.406,.445,.299,0xfff4dd)
+ for(let j=0;j<7;j++)orb(.298*cos(j*.9),2.321,.298*sin(j*.9),.256,.336,.257,0xfff7ee)
+ orb(0,2.397,0,.34,.335,.34,0xfff7ee)
+ box(0,1.019,.379,.522,.781,.058,0xf7debb)
+ }else{
+ cyl(0,1.958,0,.434,.476,.164,cap)
+ cyl(.089,2.347,0,.064,.427,.729,cap,rough,12,-.257)
+ orb(.193,2.727,0,.091,.092,.091,gold)
+ cyl(0,1.367,0,.344,.351,.119,cap)}
+ flush(trunk)
+ for(let s of [-1,1]){
+ let foot=group(trunk,s*.173,.69,0),hand=group(trunk,s*.364,1.3,0)
+ feet.push(foot);hands.push(hand)
+ cyl(0,-.268,0,.128,.107,.547,iron);orb(0,-.543,.071,.149,.124,.234,wood);flush(foot)
+ cyl(0,-.213,0,.125,.141,.49,shirt);cyl(0,-.428,0,.155,.154,.088,cap)
+ orb(0,-.543,0,.129,.143,.126,skin);flush(hand)}
+ shadow(0,0,2.65,1.66,.111);root.add(scene.children.at(-1))
+ walkers.push({root,trunk,feet,hands,x,z,rx,rz,cook})
+}
+villager(4.46,98.62,0,0,0x9f3248,0xffe5b3,true)
+villager(44,46,1.31,8.5,0x236e64,0xb72d38)
+villager(44,46,2.34,10,0x533896,0x428e88)
+villager(-34,44,5.3,1.29,0x9b3935,0x428e88)
+villager(11,104,4.5,1.26,0x5c42ae,0xc84828)
+villager(14,81,1.12,10,0x326b95,0xce5838)
+villager(0,30,1.2,5.5,0x643fb3,0x428e88)
+cyl(4.46,.19,98.62,.65,.71,.38,wood,rough);flush(scene)
+let ladle=group(scene)
+cyl(0,-.18,0,.042,.044,1.96,wood)
+orb(0,-1.12,0,.139,.198,.104,wood);flush(ladle)
+function life(t){
+ globe.rotation.set(t*.27,t*.69,t*.17)
+ steam.forEach((s,j)=>{let p=(t*.47+j*.1)%1;s.position.set(5+.35*sin(t+j)+p*.24,1.48+1.79*p,100+.2*cos(j));s.scale.setScalar(.38+p);s.material.opacity=.35*(1-p)})
+ rings.forEach((s,j)=>{let p=(t*.36+j*.136)%1;s.scale.setScalar(.18+p*1.33);s.material.opacity=.32*(1-p)})
+ walkers.forEach(({root,trunk,feet,hands,x,z,rx,rz,cook},j)=>{
+ let a=t*2.19/Math.max(1,rx,rz)+j*2.37,step=t*7.37+j
+ root.visible=root.position.distanceToSquared(cam.position)<45**2
+ if(!root.visible)return
+ if(cook){
+ trunk.position.y=.36;trunk.rotation.y=.126*sin(t*2.5)
+ hands[1].rotation.x=-1.98+.24*cos(t*2.5)
+ hands[1].rotation.z=-.42+.38*sin(t*2.5)
+ hands[0].rotation.x=-.48
+ hands[1].localToWorld(ladle.position.set(0,-.545,0))
+ let end=new V(5+.37*sin(t*2.5),1.38,100+.34*cos(t*2.5))
+ ladle.quaternion.setFromUnitVectors(new V(0,-1,0),end.clone().sub(ladle.position).normalize())
+ ladle.scale.y=ladle.position.distanceTo(end)/1.12
+ }else{
+ root.position.set(x+rx*sin(a),.074,z+rz*cos(a))
+ root.rotation.y=Math.atan2(rx*cos(a),-rz*sin(a))
+ trunk.position.y=.065*Math.abs(sin(step))
+ for(let i=0;i<2;i++){feet[i].rotation.x=(i?1:-1)*.52*sin(step);hands[i].rotation.x=-feet[i].rotation.x*.8-.14}
+ }})
+ ladle.visible=walkers[0].root.visible
+}
+
 const motes=new T.BufferGeometry(),dots=[]
-for(let i=0;i<1100;i++)dots.push(i<1100?(r()-.5)*18:-62+r()*35,r()*8,i<1100?r()*68-18:29+r()*32)
+for(let i=0;i<2200;i++)dots.push(i>=1600?14+r()*38-19:i<1100?(r()-.5)*18:-62+r()*35,r()*8,i>=1600?84+r()*45:i<1100?r()*68-18:29+r()*32)
 motes.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const dust=new T.Points(motes,new T.PointsMaterial({map:halo,color:0xffe6cc,size:.175,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(dust)
-let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De Magiër',2.36,1.82,44.28,.19,.52],['Zonnedal',44,2.7,51,.355,0],['Glimmerwoud',-26,2,44,.09,P/2],['De Stermolen',-44,2.5,49,.24,0],['Sterrenboog',-44,2,47,.2,P]]
-let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48]]
+let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De Magiër',2.36,1.82,44.28,.19,.52],['Zonnedal',44,2.7,51,.355,0],['Glimmerwoud',-26,2,44,.09,P/2],['De Stermolen',-44,2.5,49,.24,0],['Sterrenboog',-44,2,47,.2,P],['Lampionbrug',14,2,79,.1,P],['Soepketel',5,2.38,104,.0,0],['Leliemeer',14,2,106,.17,P],['Sterrenwacht',25,2.7,118,.33,0]]
+let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81],[5.46,103.45],[14,107],[25,115]]
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){return z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
  if(z<24&&Math.abs(x)<3.8)return Math.abs(x)<2.33&&z>-14.45
- if(!(Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
+ if(!(Math.hypot(x-14,z-110)<22||(Math.abs(x-14)<1.86&&z>79&&z<94)||Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
  return !blocks.some(([u,v,r,s])=>s?Math.abs(x-u)<r&&Math.abs(z-v)<s:(x-u)**2+(z-v)**2<r*r)
 }
 function go(i){
@@ -395,7 +574,7 @@ function go(i){
  let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
  if(free)cam.position.set(x,y,z)
- else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1][view]}
+ else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315][view]}
 }
 function toggle(){
  free=!free;document.body.classList.toggle('free',free)
@@ -407,12 +586,12 @@ go(Number(location.hash.slice(1))||0)
 
 $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').onclick=()=>go(view)
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
-onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.key==='h')document.querySelectorAll('nav,aside,#tip,#pad,#mode').forEach(el=>el.style.visibility=el.style.visibility?'':'hidden');if(e.key==='r')go(view);if(+e.key>=1&&+e.key<=7)go(+e.key-1)}
+onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.key==='h')document.querySelectorAll('nav,aside,#tip,#pad,#mode,#music').forEach(el=>el.style.visibility=el.style.visibility?'':'hidden');if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
 onkeyup=e=>keys[e.code]=0
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
 if(e.pointerId===look){yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
-onpointerdown=e=>{let el=e.target;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
+onpointerdown=e=>{let el=e.target;if(el.closest("#music"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dz=0;knob.style.transform=''}if(e.pointerId===look)look=null;if(e.target.id)keys[e.target.id]=0}
 onblur=()=>{keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
@@ -459,7 +638,8 @@ sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
 residents.forEach((g,j)=>{g.rotation.y=.108*sin(t*1.39+j*2);g.position.y=.015+.027*sin(2*t+j);g.rotation.x=.024*sin(t*1.81+j)})
 
-let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)
+life(t)
+let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)*(1-T.MathUtils.smoothstep(cam.position.z,64,81))
 sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.time.value=t
 ambient.intensity=1.35+day;key.intensity=2.1+day*1.3;key.color.set(0xb7caff).lerp(new C(0xffe2b2),day)
 water.offset.y=t*.62;dust.position.y=.6*sin(t*.71);dust.position.x=sin(t*.32);sigil.material.rotation=t*.24
