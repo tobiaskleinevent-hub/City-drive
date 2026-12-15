@@ -99,8 +99,8 @@ for(let i=0;i<16000;i++){g.fillStyle=r()<.5?'#120c2420':'#ffffff15';g.fillRect(r
 const wall=stone(10,5),road=stone(8,6),tile=stone(14,11),rough=canvas(256,(g,n)=>{g.fillStyle='#aaa';g.fillRect(0,0,n,n);for(let j=0;j<7000;j++){g.fillStyle=r()<.5?'#19152940':'#fff4';g.fillRect(r()*n,r()*n,r()*8,r()*13)}grain(g,n,95)})
 const halo=canvas(128,g=>{let f=g.createRadialGradient(64,64,0,64,64,64);[1,.52,.15,0].forEach((v,i)=>f.addColorStop([0,.13,.43,1][i],'rgba(255,255,255,'+v+')'));g.fillStyle=f;g.fillRect(0,0,128,128)})
 function glow(x,y,z,size,color,opacity=.65,map=halo){let s=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));s.position.set(x,y,z);s.scale.setScalar(size);scene.add(s);return s}
-const sky=new T.Mesh(new T.SphereGeometry(390,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{time:{value:0},day:{value:0}},vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
-varying vec3 v;uniform float time,day;
+const sky=new T.Mesh(new T.SphereGeometry(390,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},time:{value:0},day:{value:0}},vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+varying vec3 v;uniform float time,day,night;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
 float fb(vec2 p){float f=0.,a=.55;for(int i=0;i<6;i++){f+=a*noise(p);p=mat2(1.7,-1.2,1.2,1.7)*p;a*=.51;}return f;}
@@ -114,6 +114,20 @@ float curtain=sin(p.x*3.7+p.y*1.6+f*3.+time*.13);
 float band=exp(-abs(h-.385-.14*curtain)*10.);
 c+=vec3(.017,.34,.31)*band*(.43+.4*sin(p.x*17.+f*6.+time*.18))*(1.-day)*smoothstep(.13,.25,a);
 c=mix(c,vec3(.83,.58,.94),.26*exp(-abs(d.y)*12.));
+if(night>.5){
+ vec2 uv=vec2(d.x,d.y-.49);
+ float rho=length(uv),ang=atan(uv.y,uv.x);
+ float shade=smoothstep(.35,.8,f);
+ vec3 nebula=vec3(.014,.009,.067)+vec3(.31,.091,.68)*shade;
+ if(night==2.)nebula+=vec3(.71,.093,.37)*smoothstep(.46,.79,f);
+ if(night==3.||night==6.){
+ float swirl=.5+.5*cos(ang*6.+rho*24.+f*4.-time*.54);
+ nebula=vec3(.009,.008,.047)+vec3(.134,.127,.91)*swirl*swirl*(.25+shade);
+ if(night==6.)nebula+=vec3(.33,.56,.95)*pow(hash(vec2(floor(ang*163.),floor(rho*8.-time*.91))),18.)*smoothstep(.22,.6,rho);
+ }
+ c=nebula+step(.975,star)*(1.-smoothstep(.025,.34,length(fract(q)-.5)))*(.82+.21*sin(time*2.+star*490.));
+ c+=vec3(.311,.136,.711)*exp(-abs(d.y)*7.);
+}
 gl_FragColor=vec4(pow(max(vec3(.0),c),vec3(2.2)),1.);}`}))
 scene.add(sky)
 // Batch static geometry with independent texture scales and vertex colours.
@@ -914,27 +928,50 @@ flush(scene)
 
 let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De Magiër',2.36,1.82,44.28,.19,.52],['Zonnedal',44,2.7,51,.355,0],['Glimmerwoud',-26,2,44,.09,P/2],['De Stermolen',-44,2.5,49,.24,0],['Sterrenboog',-44,2,47,.2,P],['Lampionbrug',14,2,79,.1,P],['Soepketel',5,2.38,104,.0,0],['Leliemeer',14,2,106,.17,P],['Sterrenwacht',25,2.7,118,.33,0],['Luchthaven',58,3,46,.37,-P/2]]
 let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81],[5.46,103.45],[14,107],[25,115],[61.5,46]]
+const nightNames=['Vlindermaan','Grijnsdorp','Spiraalslot','Ogenvallei','De Waker','Kaarsenhof','Goudtroon','Gifketel']
+const angles=[.21,.294,.327,.105,.32,.334,.168,-.034]
+nightNames.forEach((name,i)=>{views.push([name,-350,2.38,10,angles[i],0]);starts.push([-350,8])})
+const realms=[],oldWorld=group(scene)
+for(let obj of [...scene.children])if(!obj.isLight&&![key.target,sky,hero,oldWorld].includes(obj))oldWorld.add(obj)
+let realm=null,returnPoint=null
+function activate(i){
+ let idx=i-12
+ if(realm)realm.root.visible=false
+ realm=idx>=0?(realms[idx]??=nightWorld(idx)):null
+ if(realm)realm.root.visible=true
+ if(oldWorld.visible===!!realm)renderer.shadowMap.needsUpdate=true
+ oldWorld.visible=!realm
+ sky.material.uniforms.night.value=realm?idx+1:0
+ scene.fog.color.set(realm?0x47368e:0x8976d9)
+ scene.fog.density=realm?.008:.0115
+}
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){if(x<-290)return .104;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
+ if(x<-290){
+ let u=x+350
+ if(Math.abs(u)>2.79||z>10.9||z< -12.4)return false
+ if(view>=18&&z<(view===19?3.43:1.75))return false
+ if(view===15&&Math.hypot(u+1.26,z-1.42)<1.07)return false
+ return true}
  if(z<24&&Math.abs(x)<3.8)return Math.abs(x)<2.33&&z>-14.45
  if(!(Math.hypot(x-14,z-110)<22||(Math.abs(x-14)<1.86&&z>79&&z<94)||Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
  return !blocks.some(([u,v,r,s])=>s?Math.abs(x-u)<r&&Math.abs(z-v)<s:(x-u)**2+(z-v)**2<r*r)
 }
 function go(i){
  view=(i+views.length)%views.length
- let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
+ activate(view);let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
  if(free)cam.position.set(x,y,z)
- else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374][view]}
+ else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374,...angles][view]}
 }
 function toggle(){
  free=!free;document.body.classList.toggle('free',free)
  $('mode').textContent=free?'♞  Naar ridder':'✧  Freecam'
- if(!free){pitch=.055;yaw=hero.rotation.y}
+ if(free)returnPoint=view;else{if(returnPoint!==view)go(view);else{pitch=.055;yaw=hero.rotation.y}}
 }
 $('mode').onclick=toggle
-go(Number(location.hash.slice(1))||0)
+go(Math.abs(parseInt(location.hash.slice(1),10)||0))
 
 $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').onclick=()=>go(view)
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
@@ -984,6 +1021,11 @@ if(free){
  cam.position.set(p.x+sin(yaw)*d,p.y+height,p.z+cos(yaw)*d)
  cam.rotation.set(Math.atan2(target-p.y*.01-height,d),yaw,0,'YXZ')
 }
+if(!free && !realm && hero.position.z < -13.6 && Math.abs(hero.position.x)<2.33)go(12)
+if(realm){
+ realm.animate(t)
+ if(!free&&Math.hypot(hero.position.x+350,hero.position.z-realm.gateZ)<1.06)go(view===19?0:view+1)
+}
 if(free)stride*=Math.exp(-dt*12)
 body.position.y=.014*sin(2.6*t)+stride*(.055*Math.abs(sin(phase))-.028)
 body.rotation.z=.046*stride*cos(phase)
@@ -995,10 +1037,11 @@ sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
 residents.forEach((g,j)=>{g.rotation.y=.108*sin(t*1.39+j*2);g.position.y=.015+.027*sin(2*t+j);g.rotation.x=.024*sin(t*1.81+j)})
 
-life(t);flicker(t);sunshine(t,dt);fly(t)
+if(!realm){life(t);flicker(t);sunshine(t,dt);fly(t)}
 let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)*(1-T.MathUtils.smoothstep(cam.position.z,64,81))
 sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.time.value=t
 ambient.intensity=1.28+day*.64;key.intensity=2.36+day*1.5;key.color.set(0xb7caff).lerp(new C(0xffe2b2),day)
+if(realm){ambient.intensity=1.48;key.intensity=2.89;key.color.set(0xa6b5ff)}
 water.offset.y=t*.62;dust.position.y=.6*sin(t*.71);dust.position.x=sin(t*.32);sigil.material.rotation=t*.24
 camp.intensity=18+sin(t*12)*2+sin(t*17)
 for(let {m,f,y,j} of flames){m.scale.y=f*(1.02+.58*sin(t*7+j*3)+.29*sin(t*11+j));m.position.y=y+.32*f+m.scale.y*.5;m.rotation.z=.23*sin(t*6+j)}
