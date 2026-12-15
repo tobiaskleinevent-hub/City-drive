@@ -192,7 +192,7 @@ function peak(x,z,h,w,lean,index){
  part(g,x,-34+h/2,z,w*1.22,h,w,0x574677,rough,4,5,0,index,lean)
 }
 
-for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76?162:88)+r()*70,h=25+r()*60;peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
+for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76||sin(a)>.68&&cos(a)>.05?162:88)+r()*70,h=25+r()*60;peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
 box(0,-25,0,350,2,350,0xafabff,lit)
 for(let j=0;j<80;j++)glow(r()*160-80,-18+r()*7,r()*160-80,22+r()*37,0xada0fc,.4)
 const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
@@ -318,12 +318,100 @@ b(0,1.21,3.18,1.42,2.39,.18,0x683824,rough);b(0,5.72,3.02,.16,2.45,.17,wood);b(1
 }
 for(let j=0;j<4;j++)for(let s of [-1,1])if(!(j===1&&s===-1))house(44+s*7.7,35+j*8,-s*1.57,j+(s+1))
 house(44,30,0,0)
-const sun=0xff651a
-orb(44,19,21,8,8,6.45,sun,rough)
-for(let j=0;j<24;j++){let a=j*tau/24;glow(44+sin(a)*9,19+cos(a)*9,22.3,5,0xff6711,.85);cyl(44+sin(a)*9,19+cos(a)*9,21,0,1.25,5,0xff9419,lit,8,-a)}
-for(let s of [-1,1]){orb(44+s*3,19.65,26.75,2.21,1.48,1.08,0xff9634,rough);orb(44+s*3,19.15,27.72,1.88,.18,.25,0x5c2019,solid,s*.12);orb(44+s*3,21.52,26.58,2.36,.42,.36,0x922a12,rough,s*.18);orb(44+s*4,17.42,26.8,2,1.59,1.08,sun,rough)}
-orb(44,18.25,27.48,.93,2,1.11,0xfe8a39,rough);orb(44,15.5,27,2.23,.52,.48,0xb53322);orb(44,15.56,27.44,2,.093,.088,0x64171a)
-glow(44,19,29,39,0xff6008,.45);light(44,20,35,0xff7025,125,25)
+flush(scene)
+const sun=0xff7220,sol=group(scene,44,19,21),corona=group(sol),eyes=[],lip=group(sol,0,-3.3,6.17)
+for(let j=0;j<28;j++){
+ let a=j*tau/28
+ if(j%2===0){
+ cyl(9.42*sin(a),9.42*cos(a),0,0,.91,4.96,0xffa01f,lit,8,-a)
+ orb(10.49*sin(a),10.49*cos(a),.32,.132,.57,.125,0xffea75,lit,-a)
+ }else{
+ let path=[]
+ for(let k=0;k<=18;k++){
+ let u=k/18,b=a+.023*sin(u*8.6),R=7.68+3.32*u
+ path.push(new V(R*sin(b),R*cos(b),.08))}
+ let shape=new T.TubeGeometry(new T.CatmullRomCurve3(path),18,.47,7,false)
+ const p=shape.attributes.position
+ for(let k=0;k<p.count;k++){
+ let j=Math.floor(k/8);let v=new V().fromBufferAttribute(p,k).sub(path[j]).multiplyScalar(1-j/19).add(path[j])
+ p.setXYZ(k,v.x,v.y,v.z)}
+ part(shape,0,0,0,1,1,1,0xff701b,lit)
+ }
+}
+flush(corona)
+orb(0,0,0,8,8,6.45,sun,rough)
+orb(0,-.8,6.42,.84,1.93,1.02,0xff832e,rough)
+orb(0,-1.79,6.84,.85,.58,.68,0xff9738,rough)
+for(let s of [-1,1]){
+ orb(4.09*s,-1.53,5.47,1.96,1.54,.87,0xff7025,rough)
+ for(let j=0;j<4;j++)orb(s*(3.46+.47*j),-1.05-.29*sin(j),6.36-j*.085,.084,.085,.083,0xffcf51,lit)
+}
+for(let s of [-1,1])for(let q of [-1,1])box(s*.41,4.39+q*.69,5.48-q*.39,.082,1.73,.1,gold,lit,q*s*.54,0,-.48)
+orb(0,4.41,5.61,.26,.41,.22,0xffe491,lit)
+flush(sol)
+// Curved eyelids on the ellipsoid, with independent iris tracking and glints.
+for(let s of [-1,1]){
+ let socket=group(sol,2.96*s,1.27,5.97)
+ socket.rotation.set(.47,s*.19,s*.04,'YXZ')
+ let mat=new T.ShaderMaterial({uniforms:{openEye:{value:0},gaze:{value:new T.Vector2()}},
+ vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 v;uniform float openEye;uniform vec2 gaze;
+ void main(){
+ vec2 uv=v.xy;float a=max(0.,1.-uv.x*uv.x*1.14);
+ float curve=-.165*a,upper=curve+openEye*.84*a,lower=curve-openEye*.42*a;
+ vec3 lid=mix(vec3(.23,.021,.005),vec3(1.,.207,.018),smoothstep(-.8,.59,v.y))*(.51+.54*max(v.z,0.));
+ vec2 q=(vec2(uv.x*1.54,uv.y)-gaze)*.84;
+ float d=length(q);
+ vec3 sclera=vec3(1.,.79,.45)*(.52+.49*smoothstep(0.,.26,upper-uv.y));
+ vec3 iris=mix(vec3(.012,.009,.025),vec3(.039,.35,.37),smoothstep(.24,.41,d));
+ iris*=.91+.12*sin(atan(q.y,q.x)*27.);
+ iris*=1.-.91*smoothstep(.43,.5,d);
+ vec3 eye=mix(iris,sclera,smoothstep(.49,.51,d));
+ eye+=vec3(1.)*(1.-smoothstep(.073,.104,length(q-vec2(-.14,.17))));
+ eye+=vec3(.9,.7,.5)*(1.-smoothstep(.02,.046,length(q-vec2(.13,-.09))));
+ float mask=smoothstep(.0,.034,min(upper-uv.y,uv.y-lower))*step(0.,v.z);
+ float line=1.-smoothstep(.023,.089,abs(uv.y-upper));
+ vec3 color=mix(lid,eye,mask);
+ color=mix(color,vec3(.064,.009,.004),line*smoothstep(.0,.22,a)*step(0.,v.z));
+ gl_FragColor=vec4(color,1.);}`})
+ let eyeball=new T.Mesh(new T.SphereGeometry(1,36,22),mat)
+ eyeball.scale.set(2.16,1.4,.89);socket.add(eyeball)
+ let brow=group(sol,s*3.03,3.11,5.92)
+ orb(0,0,0,1.96,.249,.267,0x76240e,rough)
+ flush(brow);eyes.push({s,brow,u:mat.uniforms})}
+for(let line of [false,true]){
+ let points=[]
+ for(let i=-12;i<=12;i++){
+ let k=i/12
+ points.push(new V(k*2.15,k*k*.61+(line?.041:0),-k*k*.45+(line?.205:0)))}
+ let curve=new T.TubeGeometry(new T.CatmullRomCurve3(points),32,line?.066:.218,10,false)
+ part(curve,0,0,0,1,1,1,line?0x4a1413:0xb53715)}
+flush(lip)
+sol.add(glow(0,0,8.2,36,0xff6c06,.21))
+light(44,20,35,0xff7025,125,25)
+let wake=0,localTime=0
+function sunshine(t,dt){
+ let target=free?cam.position:hero.position
+ let near=Math.hypot(target.x-44,target.z-43)<24
+ localTime=near?localTime+dt:0
+ wake+=((near?1:0)-wake)*(1-Math.exp(-dt*3.6))
+ sol.position.y=18.15+.32*sin(t*.71)
+ sol.rotation.z=.024*sin(t*.48)
+ corona.rotation.z=.057*t
+ corona.scale.setScalar(1+.021*sin(t*1.65))
+ let clamp=T.MathUtils.clamp
+ for(let {s,brow,u} of eyes){
+ let cycle=localTime%12,shut=Math.min(Math.abs(cycle-3.1),Math.abs(cycle-9.78))
+ if(s===1)shut=Math.min(shut,Math.max(0,Math.abs(cycle-6.38)-.33))
+ let open=wake*T.MathUtils.smoothstep(shut,.027,.206)
+ u.openEye.value=open
+ u.gaze.value.set(clamp((target.x-44)*.078,-.73,.73)-s*.068+.038*sin(2*t),clamp(.025+(target.y-1.5)*.032+(target.z-49)*.013,-.27,.23))
+ brow.rotation.z=s*(-.17+open*.19+.065*sin(t*1.53))
+ brow.position.y=3.08+.43*open+.12*sin(t*1.62+s)
+ }
+ lip.scale.y=.39+.81*wake+.077*sin(t*1.87)
+ lip.scale.x=.89+.11*wake
+}
 // The keeper faces the gate.
 const steel=0x9aa2c1,iron=0x39314d
 // West of the camp, a timber crossing leads through the luminous grove.
@@ -775,10 +863,59 @@ const motes=new T.BufferGeometry(),dots=[]
 for(let i=0;i<2200;i++)dots.push(i>=1600?14+r()*38-19:i<1100?(r()-.5)*18:-62+r()*35,r()*8,i>=1600?84+r()*45:i<1100?r()*68-18:29+r()*32)
 motes.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const dust=new T.Points(motes,new T.PointsMaterial({map:halo,color:0xffe6cc,size:.175,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(dust)
-let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De Magiër',2.36,1.82,44.28,.19,.52],['Zonnedal',44,2.7,51,.355,0],['Glimmerwoud',-26,2,44,.09,P/2],['De Stermolen',-44,2.5,49,.24,0],['Sterrenboog',-44,2,47,.2,P],['Lampionbrug',14,2,79,.1,P],['Soepketel',5,2.38,104,.0,0],['Leliemeer',14,2,106,.17,P],['Sterrenwacht',25,2.7,118,.33,0]]
-let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81],[5.46,103.45],[14,107],[25,115]]
+// Balloon ferry over the eastern lookout. Local X runs from stern to bow.
+const ferry=group(scene),prop=group(ferry,-4.75,.51,0)
+function beam(a,b,w,c){
+ let A=new V(...a),B=new V(...b),dir=B.clone().sub(A),mid=A.lerp(B,.5)
+ let e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.clone().normalize()),'YXZ')
+ part(cube,mid.x,mid.y,mid.z,w,dir.length(),w,c,solid,1,1,e.x,e.y,e.z)}
+for(let j=0;j<18;j++){
+ let g=new T.SphereGeometry(1,5,20,j*tau/18,tau/18+.003)
+ part(g,0,6.15,0,3.05,3.05,5.59,j%2?0xa03235:0xffc777,solid,1,1,0,P/2)}
+for(let i=-2;i<=2;i++){
+ let x=i*1.84,w=3.1*Math.sqrt(1-(x/5.59)**2)
+ part(new T.TorusGeometry(w,.065,5,32),x,6.15,0,1,1,1,0x613326,solid,1,1,0,P/2)
+ for(let s of [-1,1])beam([x,6.15,s*w],[x*.87,.58,s*1.17],.047,0x583128)}
+orb(0,0,0,4.27,1.12,1.43,0x844223,rough)
+orb(0,.39,0,4.38,.29,1.52,brass)
+box(-1.59,1.12,0,2.29,1.16,1.88,wood,rough)
+box(-1.59,1.77,0,2.56,.19,2.17,0x245364)
+for(let s of [-1,1]){
+ for(let j=-3;j<=3;j++){
+ let x=j*.89,z=s*1.4*Math.sqrt(1-(x/4.27)**2)
+ orb(x,-.17,z,.208,.208,.087,brass)
+ orb(x,-.17,z+s*.064,.14,.14,.06,0xffdb63,lit)
+ if(j<0)box(-.13+j*.7,1.18,s*.96,.44,.62,.057,gold,lit)
+ }
+ beam([2.83,.48,s*.76],[5.2,1.58,0],.131,brass)}
+beam([5.2,1.58,0],[5.2,1.04,0],.046,wood)
+orb(5.2,.96,0,.214,.327,.214,0xffdd80,lit)
+ferry.add(glow(5.2,.96,0,2.9,0xff8a0a))
+for(let s of [-1,1])orb(s*5.45,6.15,0,.42,.71,.71,brass)
+beam([-3.12,.1,0],[-4.82,.51,0],.26,brass)
+flush(ferry)
+for(let j=0;j<3;j++){let a=tau*j/3
+ part(ballGeo,0,.78*cos(a),.78*sin(a),.081,.836,.21,brass,solid,1,1,a)
+}
+flush(prop)
+function fly(t){
+ let a=t*.152
+ ferry.position.set(79+3.8*cos(a),8.8+.72*sin(2*a),46+4.3*sin(a))
+ ferry.rotation.set(.039*sin(t),-1.23+.46*sin(a),.04*cos(t*.81),'YXZ')
+ prop.rotation.x=t*5.6}
+for(let i=0;i<16;i++){
+ box(56.13+i*.59,.033,46,.55,.161,5.7,i%2?0x9d6943:0x754836,rough)
+ if(i%5===0)for(let s of [-1,1]){
+ let x=56.13+i*.59,z=46+2.72*s
+ cyl(x,.69,z,.161,.212,1.73,wood,rough)
+ lantern(x,1.86,z)}}
+for(let s of [-1,1])box(60.5,1.02,46+2.72*s,9.17,.094,.114,brass)
+flush(scene)
+
+let views=[['De Maanbrug',0,3.05,24,.121,0],['Sintelwoud',0,2.55,50,.035,0],['De Magiër',2.36,1.82,44.28,.19,.52],['Zonnedal',44,2.7,51,.355,0],['Glimmerwoud',-26,2,44,.09,P/2],['De Stermolen',-44,2.5,49,.24,0],['Sterrenboog',-44,2,47,.2,P],['Lampionbrug',14,2,79,.1,P],['Soepketel',5,2.38,104,.0,0],['Leliemeer',14,2,106,.17,P],['Sterrenwacht',25,2.7,118,.33,0],['Luchthaven',58,3,46,.37,-P/2]]
+let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81],[5.46,103.45],[14,107],[25,115],[61.5,46]]
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
  if(z<24&&Math.abs(x)<3.8)return Math.abs(x)<2.33&&z>-14.45
  if(!(Math.hypot(x-14,z-110)<22||(Math.abs(x-14)<1.86&&z>79&&z<94)||Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
@@ -789,7 +926,7 @@ function go(i){
  let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
  if(free)cam.position.set(x,y,z)
- else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315][view]}
+ else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374][view]}
 }
 function toggle(){
  free=!free;document.body.classList.toggle('free',free)
@@ -858,7 +995,7 @@ sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
 residents.forEach((g,j)=>{g.rotation.y=.108*sin(t*1.39+j*2);g.position.y=.015+.027*sin(2*t+j);g.rotation.x=.024*sin(t*1.81+j)})
 
-life(t);flicker(t)
+life(t);flicker(t);sunshine(t,dt);fly(t)
 let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)*(1-T.MathUtils.smoothstep(cam.position.z,64,81))
 sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.time.value=t
 ambient.intensity=1.28+day*.64;key.intensity=2.36+day*1.5;key.color.set(0xb7caff).lerp(new C(0xffe2b2),day)
