@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=lampion3)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=moonlight4)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -11,3 +11,9 @@ Gebruik op de computer WASD, slepen en Shift. Met F wissel je van camera en met 
 Open index.html in een WebGL-browser. Alle geometrie en texturen worden lokaal opgebouwd door vale.js. Three.js r160 valt onder de MIT-licentie in LICENSE.txt.
 
 De Lampionbrug leidt naar de Soepketel, het Leliemeer en de Sterrenwacht. Tik op ♫ om de originele compositie Nachtgetij aan te zetten. Met + kies je een lokaal muziekbestand dat in je eigen browser blijft. Herlaad om terug te keren naar Nachtgetij.
+
+## Licht en schaduw
+
+Tik op het oog om de bediening te verbergen. Tik daarna op het beeld om de knoppen terug te halen. Op een toetsenbord werkt H in beide richtingen.
+
+De maan werpt vaste schaduwen over de omgeving. De game berekent de gloed rond felle lichtbronnen op een kwart van de beeldbreedte en verlaagt bij aanhoudend lage beeldsnelheid de resolutie.

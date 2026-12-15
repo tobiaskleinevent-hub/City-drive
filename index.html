@@ -14,7 +14,16 @@ body:not(.free) aside{display:none}
 .free #music{bottom:max(148px,calc(env(safe-area-inset-bottom) + 130px))}
 @media(max-height:500px){#music,.free #music{bottom:auto;top:15px;right:9px}}
 @media(max-width:890px){#tip{display:none}}
-</style><div id="music"><button id="sound" aria-label="Muziek aan of uit">♫  Uit</button><label title="Eigen muziek kiezen" aria-label="Eigen muziek kiezen">＋<input hidden type="file" id="song" accept="audio/*"></label></div><button id="mode">✧  Freecam</button>
+button,#music label,#pad,#tip{border-color:#ffe0a872;box-shadow:inset 0 0 0 3px #20133555,inset 0 0 0 4px #ffdb9c19,0 3px 14px #0e071933;text-shadow:0 1px 3px #130622;background:linear-gradient(180deg,#291838bb,#0b0c23c4)}
+#mode{width:120px;font-size:13px;letter-spacing:.65px}#name{font-variant:small-caps;font-size:17px;width:175px}
+#pad{background:radial-gradient(circle,#71579920,#24184450);backdrop-filter:none}
+#pad i{background:radial-gradient(circle,#ffe2ae61,#a685ae33);border-color:#fff0cda6}
+#eye{position:fixed;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 48px);left:calc(50% + 71px);display:grid;place-items:center;width:37px;height:37px}
+#eye svg{pointer-events:none}
+.clean :is(nav,aside,#tip,#pad,#mode,#music,#eye){visibility:hidden}
+@media(max-height:500px){#mode,#eye{top:12px}#mode{left:77px}#eye{left:144px}nav{top:9px}#music,.free #music{top:11px}}
+@media(max-height:500px) and (max-width:660px){#mode,#eye{top:58px}#music,.free #music{top:58px}}
+</style><button id="eye" title="Verberg bediening. Tik om terug te keren" aria-label="Bediening verbergen"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="1.45"><path d="M2 12Q12 -1 22 12Q12 25 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button><div id="music"><button id="sound" aria-label="Muziek aan of uit">♫  Uit</button><label title="Eigen muziek kiezen" aria-label="Eigen muziek kiezen">＋<input hidden type="file" id="song" accept="audio/*"></label></div><button id="mode">✧  Freecam</button>
 <nav><button id="prev" aria-label="Vorige">‹</button><button id="name" title="Terug naar startpunt"></button><button id="next" aria-label="Volgende">›</button></nav>
 <div id="pad"><i></i></div><aside><button id="up" aria-label="Stijgen">↑</button><button id="down" aria-label="Dalen">↓</button></aside><div id="tip">WASD · Sleep om te kijken · Shift sprint · F freecam · Q/E hoogte · H interface</div>
-<script src="three.js"></script><script src="vale.js?v=3"></script><script src="music.js?v=3"></script></html>
+<script src="three.js"></script><script src="vale.js?v=4"></script><script src="music.js?v=3"></script></html>
