@@ -258,7 +258,7 @@ function nightWorld(id){
  if(i%3===0)orb(x,.431,z,.141,.129,.143,i%2?0xef3356:gold)}
  if([1,4,5].includes(id)){
  for(let i=0;i<4;i++)for(let s of [-1,1]){
- let z=7-i*8.46;house(7.7*s+.73*sin(i*2),z,-s*1.57,i%3)
+ let z=7-i*8.46;house(7.7*s+.73*sin(i*2),z,-s*P/2,(id===1?9:id===4?17:25)+i*2+(s+1)/2)
  lantern(s*3.23,1.26,z)
  cyl(s*3.23,.548,z,.073,.102,1.1,wood)}
  }

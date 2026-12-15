@@ -300,41 +300,241 @@ for(let j=0;j<3;j++)glow(-3+j*.77,4.18+j*.23,40,.72,gold,1,rune)
 // Village
 island(46,0,46,22)
 box(44,.015,46,7,.13,35,0xb4a193,road);box(32,.01,44,21,.11,4,0xb4a193,road)
-function house(x,z,a,j){blocks.push([x,z,3.54,3.54]);
-shadow(x,z,14,14,.095);function b(u,y,d,w,h,l,c,m,rz=0){box(x+cos(a)*u+sin(a)*d,y,z+cos(a)*d-sin(a)*u,w,h,l,c,m,rz,a)}
-for(let s of [-1,1]){
- b(2.89*s,2.38,3.167,.25,4.92,.31,0x522d28)
- b(1.7*s,1.02,3.42,1.47,.26,.45,0x62362c)
- b(1.7*s,1.19,3.42,1.36,.18,.37,0x346640)
- for(let i=0;i<8;i++){
- let u=s*1.7-.58+i*.17
- b(u,1.29+.085*sin(i*3),3.49,.15,.15,.19,[0xe53265,0xffd265,0xec859b][i%3],solid,i*.48)}
- for(let t of [-1,1])b(1.74*s+t*.795,3.48,3.22,.29,1.38,.116,0x456b65)
- b(1.21*s,5.48,3.12,.15,2.84,.177,wood,solid,s*.76)
- b(.925*s,1.2,3.26,.158,2.54,.21,wood)
-}
-for(let j of [.46,1.82])b(0,j,3.297,1.47,.12,.064,0x39263a)
-b(.44,1.12,3.35,.116,.129,.109,gold)
-b(0,5.52,3.139,.69,.69,.13,gold,lit,P/4)
-for(let k of [-1,1])b(0,5.52,3.224,.073,1.09,.088,wood,solid,k*P/4)
-b(0,2.76,3.52,2.62,.222,1.14,0x39516c,tile)
-b(0,.122,3.56,2.24,.202,.819,edge,wall)
+// Stable addresses keep every cottage the same regardless of exploration order.
+// Half-width, eave height, gable rise, ridge offset, roof tint, frontage.
+const homes=[
+ // Zonnedal, then the cottage at the lake
+ [2.91,5,3.8,.26,0,0],[2.65,4.7,4.2,-.53,1,1],[3,5.6,3.6,.18,2,2],
+ [2.7,3.14,3.3,-.25,3,3],[2.99,5.3,4.1,.42,0,4],[2.72,4.88,3.27,-.32,2,5],
+ [2.96,5.1,3.9,.54,1,0],[3,5.7,4.5,-.13,0,6],[2.82,3.1,3.8,.34,0,3],
+ // Grijnsdorp
+ [2.51,4.87,4.69,.89,0,5],[2.98,3.13,4.6,-.84,1,3],[2.72,5.52,5.2,-.96,2,4],
+ [2.54,4.74,4.18,.74,3,1],[2.85,3.19,3.95,.49,0,0],[2.78,5.77,4.91,-.79,1,6],
+ [2.62,5.35,4.94,.97,2,2],[2.98,4.78,4.39,-.56,0,5],
+ // De Waker
+ [2.98,5.15,3.25,.12,3,6],[2.83,3.26,3.45,.42,0,3],[2.72,5.41,3.89,-.39,1,2],
+ [2.95,4.95,3.54,.18,2,4],[2.67,5.58,4.48,-.41,3,5],[2.84,3.14,3.73,-.22,1,0],
+ [2.91,4.9,3.73,.46,2,1],[2.59,5.38,4.06,-.27,0,6],
+ // Kaarsenhof
+ [2.8,5.14,3.87,-.56,2,4],[2.97,4.91,4.3,.52,1,2],[2.79,3.06,4.25,.24,0,3],
+ [2.93,5.47,4.33,-.43,3,6],[2.95,5.24,3.57,.31,0,0],[2.69,5.42,4.47,-.25,2,5],
+ [2.85,4.82,3.81,.42,1,1],[2.8,3.14,3.71,-.53,3,3]
+]
+// One shared hand-painted sign sheet, with a different constellation for each address.
+const hangingSigns=canvas(1024,(g,N)=>{
+ for(let i=0;i<33;i++){
+ g.save();g.translate((i%6+.5)*N/6,(Math.floor(i/6)+.5)*N/6)
+ g.fillStyle=['#49213b','#144448','#362b59','#773526','#1a3055'][i%5];g.fillRect(-86,-86,172,172)
+ g.strokeStyle='#ffcb70';g.fillStyle='#ffdb8a';g.lineWidth=5;g.lineCap='round'
+ g.strokeRect(-72,-72,144,144);g.lineWidth=2;g.strokeRect(-65,-65,130,130)
+ g.lineWidth=5
+ let arc=(x,y,r,a=0,b=tau)=>{g.beginPath();g.arc(x,y,r,a,b);g.stroke()}
+ let line=(...p)=>{g.beginPath();for(let [x,y] of p)g.lineTo(x,y);g.stroke()}
+ let star=(x,y,h)=>{g.beginPath();for(let j=0;j<8;j++){let a=P*j/4,d=j%2?h*.25:h;g.lineTo(x+d*sin(a),y+d*cos(a))}g.fill()}
+ switch(i%11){
+ case 0:arc(-4,0,39,-1.23,1.23+P);arc(18,0,36,1.83,4.46);star(29,-6,16);break
+ case 1:line([-40,-21],[-24,22],[24,22],[40,-21],[17,-1],[0,-32],[-17,-1],[-40,-21]);line([-24,32],[24,32]);break
+ case 2:arc(-11,14,24);line([5,-3],[38,-36],[48,-26]);line([29,-25],[43,-11]);break
+ case 3:arc(0,0,24);for(let j=0;j<10;j++){let a=j*tau/10;line([30*cos(a),30*sin(a)],[42*cos(a),42*sin(a)])}break
+ case 4:arc(0,0,16);arc(0,21,49,-2.61,-.53);arc(0,-21,49,.53,2.61);break
+ case 5:line([-18,-34],[18,-34]);line([-10,-34],[-10,-10],[-35,30],[35,30],[10,-10],[10,-34]);line([-20,10],[20,10]);break
+ case 6:arc(0,0,40);star(0,0,35);break
+ case 7:arc(0,5,39,P,tau);line([-39,5],[39,5]);line([-9,5],[-14,34],[14,34],[9,5]);star(-11,-11,11);break
+ case 8:for(let s of [-1,1]){arc(22*s,-13,19);arc(16*s,18,14)}line([0,-20],[0,26]);break
+ case 9:line([0,-41],[32,-2],[0,42],[-32,-2],[0,-41],[0,42]);line([-32,-2],[32,-2]);break
+ case 10:line([0,-39],[-34,21],[34,21],[0,-39]);line([0,5],[0,39]);break
+ }
+ for(let j=0;j<=Math.floor(i/11);j++)star((j-Math.floor(i/11)*.5)*22,53,7)
+ g.restore()}
+})
+hangingSigns.userData.enamel=true
+const chimneys=[]
+function updateSmoke(t){
+ for(let f of chimneys){
+ let progress=(t*.26+f.shift)%1
+ f.o.position.set(f.x+progress*(.75+.29*sin(t+f.shift)),f.y+progress*2.7,f.z+.24*sin(t*.71+progress*4))
+ f.o.scale.setScalar(.78+progress*2.65)
+ f.o.material.opacity=.23*(1-progress)
+ }}
 
-b(0,2.24,0,6,4.5,6,0xfed795,rough);b(0,.52,0,6.24,1,6.23,edge,wall)
-b(0,4.52,0,4.22,4.22,5.98,0xffdea6,rough,P/4)
-for(let s of [-1,1]){
-b(1.7*s,5.95,0,5.22,.31,7.2,[0x2d8388,0x954135,0x525284][j%3],tile,-s*.8)
-b(1.7*s,5.9,3.56,5.29,.22,.21,wood,solid,-s*.8)
-b(3*s,2.3,0,.21,4.6,6.1,wood,solid)
-b(1.99*s,3.54,3.09,2.33,.16,.18,wood,solid,s*.66)
-for(let y of [1.73,3.49]){b(s*1.74,y,3.15,1.01,1.24,.1,gold,lit);for(let t of [-1,0,1]){b(s*1.74+t*.55,y,3.24,.085,1.4,.1,wood);b(s*1.74,y+t*.65,3.24,1.19,.08,.1,wood)}}
+function house(x,z,a,id){
+ const [w,H,rise,lean,tint,style]=homes[id],zone=id<9?0:id<17?1:id<25?2:3
+ const roofColor=[[0x308e90,0xac4932,0x535f93,0x52855a],[0x48467c,0x643978,0x373772,0x30557f],[0x565486,0x4d6176,0x83484c,0x544157],[0x9d462d,0x83403f,0xb05a31,0x713553]][zone][tint]
+ const plaster=[[0xffdda1,0xffc28e,0xffebc3],[0xd6bdd9,0xc0adcc,0xedc4a4],[0xc1bdd0,0x9295ad,0xe3cdab],[0xffdba4,0xffc196,0xfdeabe]][zone][id%3]
+ const timber=[0x502927,0x321f32,0x42303c,0x52261e][zone],trim=0x8c522d,metal=0xe6a24a
+ const glass=[0xffac37,0xff691c,0xff9426,0xffc15a][(id+zone)%4],D=2.72+.08*(id%4)
+ const side=id%2?1:-1,tall=H>4,stoneBase=zone===2||id%7===1
+ const stamp=new Map([...batches].map(([m,b])=>[m,b.p.length]))
+ blocks.push(Math.abs(sin(a))>.5?[x,z,D+.54,w+.33]:[x,z,w+.33,D+.54])
+ shadow(x,z,13,13,.097)
+ const b=box
+ function lightAt(u,y,v,size,c=0xff741a){
+ glow(x+cos(a)*u+sin(a)*v,y,z+cos(a)*v-sin(a)*u,size,c,.55)}
+ function bar(u,y,v,U,Y,VV,thick=.14,c=timber){beam([u,y,v],[U,Y,VV],thick,c)}
+ function roofPair(cx,base,d,half,up,depth,shift,color){
+ // Two roof pitches with kicked-out lower edges and carved verge boards.
+ for(let s of [-1,1]){
+ let dx=s*half-shift,mid=cx+shift+dx*.79,knee=base+up*.21
+ let sections=[[cx+shift,base+up,mid,knee],[mid,knee,cx+s*(half+.38),base-.12]]
+ for(let [u,y,U,Y] of sections){
+ let angle=Math.atan2(Y-y,U-u),length=Math.hypot(U-u,Y-y)
+ b((u+U)/2,(y+Y)/2,d,length+.085,.205,depth,color,tile,angle)
+ for(let t of [-1,1])bar(u,y,d+t*depth/2,U,Y,d+t*depth/2,.187,timber)}
+ b(cx+s*(half+.38),base-.14,d,.19,.2,depth+.19,timber)
+ }
+ b(cx+shift,base+up+.064,d,.29,.26,depth+.27,color,tile)
+ }
+ // A triangular prism closes the attic beneath the asymmetric roof.
+ function gable(cx,y,d,h,u,depth,shift,c){
+ let g=new T.BufferGeometry(),pts=[],idx=[]
+ for(let s of [-1,1]){
+ let k=pts.length/3
+ pts.push(cx-h,y,d+s*depth/2,cx+h,y,d+s*depth/2,cx+shift,y+u,d+s*depth/2)
+ idx.push(k,k+1+(s<0?1:0),k+2-(s<0?1:0))}
+ g.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,.5,1,0,0,1,0,.5,1],2))
+ g.setIndex(idx);g.computeVertexNormals();part(g,0,0,0,1,1,1,c,rough)
+ }
+ function pane(u,y,d,width,height,rot=0,shutters=false){
+ let put=(X,Y,Z,W,H,L,c,m)=>b(u+cos(rot)*X+sin(rot)*Z,y+Y,d-sin(rot)*X+cos(rot)*Z,W,H,L,c,m,0,rot)
+ put(0,0,.052,width+.2,height+.21,.16,timber)
+ put(0,0,.144,width,height,.061,glass,lit)
+ let paneBatch=batches.get(lit)
+ for(let i=paneBatch.p.length-cube.attributes.position.count*3;i<paneBatch.p.length;i+=3){
+ let top=paneBatch.p[i+1]>y
+ paneBatch.c[i+1]*=top?.54:1.26;paneBatch.c[i+2]*=top?.34:1.13}
+ put(0,0,.194,.074,height,.061,timber)
+ put(0,.06,.194,width,.075,.061,timber)
+ if(id%3===0)put(0,-height*.25,.19,width,.053,.064,timber)
+ put(0,-height*.5-.12,.13,width+.36,.117,.37,trim)
+ if(shutters)for(let s of [-1,1]){
+ put(s*(width*.5+.224),0,.085,.275,height,.117,roofColor,rough)
+ for(let dy of [-.35,.35])put(s*(width*.5+.224),dy*height,.158,.29,.065,.044,timber)}
+ }
+ b(0,H/2,0,2*w,H,2*D,plaster,zone===2?wall:rough)
+ let plinth=stoneBase?Math.min(H-.14,2.61):.59
+ b(0,plinth/2,0,2*w+.09,plinth,2*D+.085,0xb5a6ab,wall)
+ for(let y of tall?[.52,2.63,H]:[.5,H])b(0,y,0,2*w+.31,.19,D*2+.32,timber)
+ for(let s of [-1,1]){
+ for(let t of [-1,1])b(s*w,H/2,t*D,.22,H,.22,timber)
+ for(let level of tall?[1.57,(H+2.64)/2]:[1.64]){
+ for(let k of [-1,1])pane(w*s,level,k*D*.47,.82,1.04,s*P/2)
+ pane(s*w*.53,level,-D,.89,1.05,P)}
+ b(s*w,H/2,0,.21,H,.18,timber)
+ b(s*w*.24,H/2,-D,.14,H,.13,timber)
+ if(tall)for(let t of [-1,1])bar(s*w,2.76,t*.06,s*w,H-.13,t*D*.96)
+ }
+ gable(0,H,0,w,rise,D*2,lean,plaster)
+ roofPair(0,H,0,w,rise,D*2+.82,lean,roofColor)
+ for(let f of [-1,1]){
+ let v=f*(D+.079)
+ for(let s of [-1,1]){
+ bar(s*w,H,v,lean,H+rise,v,.181)
+ bar(s*w*.88,H+.11,v,s*.86+lean*.52,H+rise*.48,v,.131)}
+ bar(0,H,v,lean,H+rise,v,.135)
+ b(lean*.53,H+rise*.47,v,w*1.14,.136,.16,timber)
+ }
+ let cx=lean*.3,cy=H+rise*.256
+ if(id%3===1){
+ for(let [size,d,c,m] of [[.692,D+.119,timber,solid],[.537,D+.206,glass,lit]])cyl(cx,cy,d,size,size,.16,c,m,16,0,P/2)
+ for(let k of [0,P/2])b(cx,cy,D+.31,.083,1.12,.06,timber,solid,k)
+ }else if(id%3===0){
+ for(let k of [1.01,.82])b(cx,cy,D+(k>1?.15:.23),k,k,.12,k>1?timber:glass,k>1?solid:lit,P/4)
+ for(let k of [0,P/2])b(cx,cy,D+.32,.083,1.29,.07,timber,solid,k)
+ }else pane(cx,cy,D+.094,.93,1.02)
+ lightAt(cx,cy,D+.45,2.64)
+ const door=style===0||style===1||style===3?side*1.36:0
+ for(let k of [-1,1]){
+ b(door+k*.79,1.24,D+.15,.18,2.47,.24,timber)
+ if(tall){
+ pane(k*w*.56,(H+2.63)/2,D,1.02,1.19,0,style!==2)
+ bar(k*w,2.69,D+.13,k*w*.73,3.24,D+.13,.14)
+ b(k*.61,(H+2.63)/2,D+.09,.15,H-2.6,.19,timber)}
+ }
+ b(door,1.23,D+.103,1.43,2.39,.18,[0x456354,0x713529,0x374269,0x893f24][tint],rough)
+ for(let k=-2;k<=2;k++)b(door+k*.238,1.22,D+.201,.024,2.25,.022,timber)
+ for(let y of [.42,1.94,2.39])b(door,y,D+.24,1.54,.097,.091,timber)
+ if(id%4===0)cyl(door,1.57,D+.236,.237,.237,.062,glass,lit,12,0,P/2)
+ else if(id%4===1)for(let k=-1;k<=1;k++)b(door+.246*k,1.57,D+.234,.143,.4,.06,glass,lit)
+ else b(door,1.57,D+.234,.417,.417,.06,glass,lit,id%4===2?P/4:0)
+ orb(door+.48,1.02,D+.32,.093,.092,.093,metal)
+ b(door,.116,D+.38,1.96,.21,.76,edge,wall)
+ const windows=door?[-side*1.01]:[-w*.61,w*.61]
+ for(let u of windows){
+ let bay=style===1?.4:0,width=door?1.69:.92
+ if(bay)b(u,1.41,D+.24,2.12,1.92,.51,timber)
+ pane(u,1.54,D+bay,width,1.15,0,style===3)
+ lightAt(u,1.56,D+bay+.29,2.47)
+ if(zone===0||style===3||style===5){
+ b(u,.89,D+.32+bay,width+.25,.27,.39,trim,rough)
+ for(let i=0;i<7;i++){
+ let X=u+width*(i/6-.5)
+ orb(X,1.06,D+.39+bay,.148,.113,.132,0x377349)
+ orb(X,1.15+.065*sin(i*2),D+.43+bay,.084,.085,.094,[0xeb3865,0xffb837,0x9d78ff][(id+i)%3])}}
+ }
+ // Market canopy, oriel, balcony, cottage porch, cross gable, ivy or turret.
+ if(style===0){
+ for(let k=-4;k<=4;k++){
+ let c=k%2?0xffdb9c:roofColor
+ b(-side+k*.325,2.45,D+.624,.332,.094,1.32,c,solid,0,0,.254)
+ b(-side+k*.325,2.17,D+1.24,.33,.222,.085,c)}
+ }else if(style===2){
+ b(0,2.71,D+.49,4.68,.17,1.05,timber)
+ b(0,3.48,D+.96,4.72,.123,.14,trim)
+ for(let k=-7;k<=7;k++)b(k*.32,3.08,D+.96,.077,.79,.076,timber)
+ for(let s of [-1,1])bar(s*2.12,2.01,D,s*2.12,2.68,D+.88)
+ }else if(style===4||style===3){
+ let u=style===4?-side*.96:door,y=style===4?H-.47:2.55
+ gable(u,y,D+.4,1.09,1.2,.96,0,plaster)
+ roofPair(u,y,D+.37,1.09,1.2,1.39,0,roofColor)
+ b(u,y,D+.95,2.21,.17,.22,timber)
+ b(u,y+.39,D+.934,.39,.39,.08,glass,lit,P/4)
+ if(style===3)for(let s of [-1,1])b(u+s*.93,1.25,D+.8,.126,2.5,.143,timber)
+ }else if(style===6){
+ let u=side*(w-.38),d=D-.58
+ cyl(u,H-.097,d,.835,.94,2.36,plaster,wall,10)
+ cyl(u,H+1.11,d,1,1,.19,timber,solid,10)
+ cyl(u,H+2.45,d,.027,1.18,2.69,roofColor,tile,10)
+ orb(u,H+3.86,d,.134,.21,.134,metal)
+ pane(u,H+.24,d+.81,.42,.71)
+ }else b(door,2.53,D+.452,1.97,.148,.95,roofColor,tile,0,0,.19)
+ if(style===5||id===8)for(let j=0;j<39;j++){
+ let y=H+.45-j*.101
+ orb(side*(w-.16-.13*sin(j*.47)),y,D+.24+.06*sin(j),.13+.14*sin(j*2)**2,.244,.13,j%3?0x28543e:0x438052)}
+ let lampX=door?door-side*.84:side*.87
+ b(lampX,2.31,D+.35,.081,.088,.71,timber)
+ cyl(lampX,1.99,D+.644,.14,.118,.393,0xffb137,lit,6)
+ for(let y of [1.76,2.23])cyl(lampX,y,D+.644,.112,.211,.106,timber,solid,6)
+ lightAt(lampX,1.99,D+.71,2.06,0xff8127)
+ let chimneyX=-side*1.36,chimneyTop=H+rise*.84+.68
+ b(chimneyX,chimneyTop-1.96,-1,.74,3.92,.8,edge,wall)
+ for(let dy of [-.37,0])b(chimneyX,chimneyTop+dy,-1,.94,.18,.982,timber)
+ for(let i=0;i<(id%2)+1;i++)cyl(chimneyX+i*.39-(id%2)*.195,chimneyTop+.24,-1,.151,.166,.48,0x974930)
+ // Forged brackets with double-sided enamel signs perpendicular to the wall.
+ let signX=door? -side*(w-.24):side*(w-.23),signY=tall?2.54:2.79
+ b(signX,signY+.49,D+.58,.087,.082,1.27,timber)
+ bar(signX,signY+.86,D,signX,signY+.49,D+.63,.067)
+ for(let d of [.54,1.08])b(signX,signY+.399,D+d,.04,.22,.038,metal)
+ b(signX,signY-.051,D+.81,.106,.811,.811,metal)
+ for(let sign of [-1,1]){
+ let g=new T.PlaneGeometry(.76,.76),uv=g.attributes.uv
+ for(let k=0;k<4;k++)uv.setXY(k,(id%6+.025+.95*uv.getX(k))/6,1-(Math.floor(id/6)+.975-.95*uv.getY(k))/6)
+ part(g,signX+.059*sign,signY-.051,D+.81,1,1,1,0xffffff,hangingSigns,1,1,0,sign*P/2)}
+ if(id%3===0||id===8){
+ let X=x+cos(a)*chimneyX-sin(a),Z=z-cos(a)-sin(a)*chimneyX
+ for(let i=0;i<4;i++)chimneys.push({x:X,y:chimneyTop+.46,z:Z,shift:i*.25+id*.147,o:glow(X,chimneyTop+.46,Z,1,0xc0adcc,.15)})}
+ // Bake local coordinates into the existing material batches.
+ for(let [m,buf] of batches){
+ for(let i=stamp.get(m)||0;i<buf.p.length;i+=3){
+ for(let data of [buf.p,buf.n]){
+ let u=data[i],d=data[i+2]
+ data[i]=cos(a)*u+sin(a)*d+(data===buf.p?x:0)
+ data[i+2]=cos(a)*d-sin(a)*u+(data===buf.p?z:0)}
+ }}
 }
-for(let t of [-3,-.74,0,.74,3])b(t,2.24,3.04,.18,4.46,.21,wood)
-for(let y of [2.67,4.49])b(0,y,3.07,6.3,.22,.22,wood)
-b(0,1.21,3.18,1.42,2.39,.18,0x683824,rough);b(0,5.72,3.02,.16,2.45,.17,wood);b(1.54,6.84,-1,.87,3.2,.88,slate,wall)
-}
-for(let j=0;j<4;j++)for(let s of [-1,1])if(!(j===1&&s===-1))house(44+s*7.7,35+j*8,-s*1.57,j+(s+1))
-house(44,30,0,0)
+let sunHouse=0
+for(let j=0;j<4;j++)for(let s of [-1,1])if(!(j===1&&s===-1))house(44+s*7.7,35+j*8,-s*P/2,sunHouse++)
+house(44,30,0,7)
 flush(scene)
 const sun=0xff7220,sol=group(scene,44,19,21),corona=group(sol),eyes=[],lip=group(sol,0,-3.3,6.17)
 for(let j=0;j<28;j++){
@@ -535,7 +735,7 @@ let wing=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x100
 function flush(target){for(let [m,b] of batches){let g=new T.BufferGeometry()
 for(let [k,v] of Object.entries({position:b.p,normal:b.n,color:b.c,uv:b.uv}))g.setAttribute(k,new T.Float32BufferAttribute(v,k==='uv'?2:3))
 g.setIndex(b.i);let map=m.isTexture?m:null
-let material=m===lit?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,map,bumpMap:map,bumpScale:m===rough?.086:.26,shininess:m===solid?38:14,specular:m===road?0x998ccd:m===solid?0x695986:0x292340})
+let material=m===lit?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,map,bumpMap:map?.userData.enamel?null:map,bumpScale:m===rough?.086:.26,shininess:m===solid?38:14,specular:m===road?0x998ccd:m===solid?0x695986:0x292340})
 let mesh=new T.Mesh(g,material)
 if(m!==lit){embellish(material);mesh.receiveShadow=true;mesh.castShadow=target===scene}
 target.add(mesh)}
@@ -674,7 +874,7 @@ for(let j=0;j<18;j++){let a=j*2.4,rho=.68*Math.sqrt(j/18)
 for(let s of [-1,1])orb(5+s*.89,1.18,100,.18,.079,.12,steel)
 glow(5,1.55,100,2.3,0xff8620)
 for(let x of [2,8])pine(x,95,9)
-house(5,91.8,0,2)
+house(5,91.8,0,8)
 // Lily pond
 blocks.push([14,116,7.36],[25,103,4.14])
 const lake=new T.Mesh(new T.CircleGeometry(7.16,80),new T.ShaderMaterial({
@@ -1232,5 +1432,5 @@ ambient.intensity+=blend*.2;key.intensity+=blend*.53;key.color.lerp(moonKey,blen
 water.offset.y=t*.62;dust.position.y=.6*sin(t*.71);dust.position.x=sin(t*.32);sigil.material.rotation=t*.24
 camp.intensity=18+sin(t*12)*2+sin(t*17)
 for(let {m,f,y,j} of flames){m.scale.y=f*(1.02+.58*sin(t*7+j*3)+.29*sin(t*11+j));m.position.y=y+.32*f+m.scale.y*.5;m.rotation.z=.23*sin(t*6+j)}
-fxTime.value=t;paint();requestAnimationFrame(draw)}
+updateSmoke(t);fxTime.value=t;paint();requestAnimationFrame(draw)}
 draw()
