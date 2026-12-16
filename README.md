@@ -45,3 +45,9 @@ Kijk met Freecam naar de spiraalogen boven het kasteel, de blauw oplichtende ade
 ## Hoogteverschillen
 
 Volg vanaf het kampvuur het pad naar het oosten om naar Zonnedal te klimmen. De rivier ligt op nul meter, de markt op vijf meter en Kaarsenhof op veertien meter. Lichtere tinten op de wereldkaart geven hoger terrein aan.
+
+## Zwaard en volgcamera
+
+Druk op E voor een zwaai of twee keer binnen 280 ms voor een steek. Op je telefoon tik je één of twee keer op het zwaard. De oefenpoppen op de Maanbrug, bij het bospad en op de markt van Zonnedal veren terug bij een treffer. Dorpsbewoners krijgen geen schade.
+
+De camera volgt je looprichting. Sleep om zelf rond te kijken. In Freecam vlieg je met E omhoog en met Q omlaag.

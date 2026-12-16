@@ -1581,7 +1581,46 @@ const moonKey=new C(0xa6b5ff),nightFog=new C(0x47368e)
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
 function ground(x,z){return elevation(x,z)+surface(x,z)}
 function surface(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .063;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+// Practice targets react to contact with the moving blade.
+const targets=[]
+function practice(x,z,a){
+ const stand=group(scene,x,ground(x,z),z),body=group(stand,0,.57)
+ stand.rotation.y=a
+ cyl(0,.37,0,.074,.105,.74,wood,rough)
+ for(let s of [-1,1])box(0,.069,0,.17,.138,1.1,wood,rough,0,s*.79)
+ flush(stand)
+ cyl(0,.49,0,.34,.23,.86,0xbf8848,rough)
+ cyl(0,.66,0,.071,.071,1.29,wood,rough,10,P/2)
+ orb(0,1.16,0,.212,.244,.21,0xcba363,rough)
+ for(let y of [.15,.78,.92,1.24])cyl(0,y,0,y>.8?.223:.342,y>.8?.223:.342,.056,0x662337)
+ for(let j=0;j<5;j++)cyl(0,.49,.33+.012*j,.303-.059*j,.303-.059*j,.026,j%2?0xffdda2:0xb42345,solid,24,0,P/2)
+ flush(body)
+ let spark=glow(0,.53,.48,1.95,0xffba57,0);body.add(spark)
+ targets.push({body,spark,x,z,time:2})
+}
+practice(1.54,16.3,-.48)
+practice(2.51,32,-.78)
+practice(41.55,48,1.36)
+const segment=new T.Line3(),center=new V(),near=new V()
+function strikeTarget(a,b,stab){
+ segment.set(a,b)
+ for(let obj of targets){
+ center.set(obj.x,ground(obj.x,obj.z)+1.16,obj.z)
+ if(segment.closestPointToPoint(center,true,near).distanceToSquared(center)>.55**2)continue
+ obj.time=0;obj.stab=stab
+ return true}
+ return false
+}
+function practiceTick(dt){
+ for(let obj of targets){
+ if(obj.time>=1.2)continue
+ obj.time+=dt
+ let f=Math.sin(18*obj.time)*Math.exp(-4.3*obj.time)
+ obj.body.rotation.x=-f*(obj.stab?.93:.45);obj.body.rotation.z=obj.stab?0:-.61*f
+ obj.spark.material.opacity=Math.max(0,1-obj.time*4)
+ }}
 function valid(x,z){
+ if(targets.some(o=>(x-o.x)**2+(z-o.z)**2<.68**2))return false
  if(z>=24&&z<146){
  if(!inland(x,z,1)||hits(grove,x,z))return false
  if(Math.abs(x-14)>1.94&&Math.abs(x-14)<2.57&&(z>80&&z<93.9||z>126&&z<150))return false
@@ -1590,7 +1629,10 @@ function valid(x,z){
  if(z>=146)return inland(x,z,1)&&!obstructed(x,z)
  return Math.abs(x)<2.33&&z>-14.45
 }
+let heading=null,lastInput=0,manual=0
+function resetControl(){heading=null;manual=0;animateKnight.reset()}
 function go(i){
+ resetControl()
  view=(i+views.length)%views.length
  let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
@@ -1598,6 +1640,7 @@ function go(i){
  else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374,...angles,.121][view]}
 }
 function toggle(){
+ resetControl()
  free=!free;document.body.classList.toggle('free',free)
  $('mode').textContent=free?'♞  Naar ridder':'✧  Freecam'
  if(free)returnPoint=view;else{if(returnPoint!==view)go(view);else{pitch=.055;yaw=hero.rotation.y}}
@@ -1609,15 +1652,17 @@ $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').oncl
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
 function hideUI(){document.body.classList.toggle('clean')}
 $('eye').onclick=hideUI
-onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
+function hit(){if(!free&&atlas.hidden)animateKnight.attack(performance.now())}
+$('strike').onpointerdown=e=>{e.preventDefault();e.stopPropagation();hit()}
+onkeydown=e=>{if(e.code==='KeyE'&&!e.repeat)hit();keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
 onkeyup=e=>keys[e.code]=0
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
-if(e.pointerId===look){yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
+if(e.pointerId===look){manual=.55;heading=null;yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
 onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dz=0;knob.style.transform=''}if(e.pointerId===look)look=null;if(e.target.id)keys[e.target.id]=0}
-onblur=()=>{keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
+onblur=()=>{resetControl();keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
 let clock=new T.Clock,t=0
 function draw(){
 let elapsed=clock.getDelta(),dt=Math.min(.07,elapsed);
@@ -1632,7 +1677,15 @@ if(free){
  cam.translateX(speed*xAxis);cam.translateZ(speed*zAxis)
  cam.position.y+=speed*(k('up')+k('KeyE')+k('Space')-k('KeyQ')-k('down'))
 }else{
- let p=hero.position,u=(xAxis*cos(yaw)+zAxis*sin(yaw))/Math.max(1,len),v=(zAxis*cos(yaw)-xAxis*sin(yaw))/Math.max(1,len)
+ // Hold the movement reference steady while the chase camera catches up.
+ // Otherwise holding a side direction turns the player in circles.
+ let p=hero.position,input=Math.atan2(-xAxis,-zAxis)
+ manual=Math.max(0,manual-dt)
+ if(len<.04)heading=null
+ else if(heading===null||look!==null||Math.abs(Math.atan2(sin(input-lastInput),cos(input-lastInput)))>.52)heading=yaw
+ lastInput=input
+ let direction=(heading??yaw)+input
+ let u=-sin(direction)*Math.min(1,len),v=-cos(direction)*Math.min(1,len)
  let run=keys.ShiftLeft||k('up')||len>.91&&stick!==null
  let step=dt*(run?6.6:3.35),oldX=p.x,oldZ=p.z
  if(valid(p.x+u*step,p.z))p.x+=u*step
@@ -1640,6 +1693,10 @@ if(free){
  p.y=ground(p.x,p.z)
  let dist=Math.hypot(p.x-oldX,p.z-oldZ)
  if(len>.04){let delta=Math.atan2(-u,-v)-hero.rotation.y;hero.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-14*dt))}
+ if(dist>.0001&&look===null&&!manual){
+ let error=hero.rotation.y-yaw
+ yaw+=Math.atan2(sin(error),cos(error))*(1-Math.exp(-dt*(run?6.6:4.9)))
+ }
  running=run&&dist>.0001;phase=(phase+dist*(run?2.28:3.64))%tau;stride+=((dist>.0001?1:0)-stride)*(1-Math.exp(-15*dt))
  pitch=T.MathUtils.clamp(pitch,-.97,.45)
  let reach=cam.aspect<.8?4.65:5.2
@@ -1657,6 +1714,7 @@ if(free){
 }
 let blend=landscape(free?cam.position:hero.position)
 if(free)stride*=Math.exp(-dt*12)
+practiceTick(dt)
 animateKnight(dt,t,phase,stride,running&&!free)
 sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t*.32
 

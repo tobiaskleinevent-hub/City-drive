@@ -178,6 +178,76 @@ function createKnight(root){
  orb(s*.047,-.077,z,.023,.027,.019,plate)}
  orb(-s*.048,-.059,-.047,.028,.049,.029,leather,.4*s)
  flush(wrist)}
+ // The lantern stays in the other hand. Keep blade angles relative to the body.
+ const sword=group(arms[0].wrist,0,-.074,0)
+ sword.name='Sterrenstaal'
+ cyl(0,0,0,.026,.026,.34,leather,solid,10,0,P/2)
+ for(let j=0;j<7;j++)cyl(0,0,.123-j*.04,.028,.028,.009,trim,solid,10,0,P/2)
+ stud(0,0,.181,.052)
+ orb(0,0,.211,.029,.029,.027,0x71edff,lit)
+ for(let s of [-1,1]){
+ curve([[0,0,-.139],[s*.105,0,-.134],[s*.211,0,-.188]],.022,trim)
+ stud(s*.211,0,-.188,.029)
+ }
+ orb(0,0,-.151,.079,.049,.078,trim)
+ orb(0,0,-.155,.044,.055,.044,0x6eedff,lit)
+ const steelEdge=new T.BufferGeometry()
+ steelEdge.setAttribute('position',new T.Float32BufferAttribute([
+ -.064,0,-.175, 0,.027,-.175, .064,0,-.175, 0,-.027,-.175,
+ -.038,0,-1.12, 0,.015,-1.12, .038,0,-1.12, 0,-.015,-1.12, 0,0,-1.36],3))
+ let facets=[]
+ for(let i=0;i<4;i++){let j=(i+1)%4;facets.push(i,j,i+4,j,j+4,i+4,i+4,j+4,8)}
+ steelEdge.setIndex(facets)
+ const blade=steelEdge.toNonIndexed();blade.computeVertexNormals()
+ blade.setAttribute('uv',new T.BufferAttribute(new Float32Array(72),2))
+ // part() batches indexed geometry.
+ blade.setIndex(Array.from({length:36},(_,i)=>i))
+ part(blade,0,0,0,1,1,1,bright)
+ for(let s of [-1,1]){
+ curve([[0,.027*s,-.22],[0,.022*s,-.62],[0,.014*s,-1.11]],.005,0x80eaff,lit)
+ curve([[s*.064,0,-.18],[s*.038,0,-1.12],[0,0,-1.36]],.006,0xe1faff,lit)}
+ flush(sword)
+ const trailGeo=new T.BufferGeometry(),trace=new T.BufferAttribute(new Float32Array(60),3)
+ trailGeo.setAttribute('position',trace)
+ let faces=[]
+ for(let i=0;i<18;i+=2)faces.push(i,i+1,i+2,i+1,i+3,i+2)
+ trailGeo.setIndex(faces)
+ const trail=new T.Mesh(trailGeo,new T.MeshBasicMaterial({color:0x79dfff,side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+ trail.frustumCulled=false;trail.visible=false;root.add(trail)
+ let age=1,thrust=false,pressed=-Infinity,samples=0,contact=false
+ function attack(now){
+ if(!thrust&&now-pressed<=280){thrust=true;pressed=-Infinity;age=Math.min(age,.15);samples=0;contact=false}
+ else if(age>=.57){thrust=false;age=0;pressed=now;samples=0;contact=false}
+ }
+ function reset(){age=1;pressed=-Infinity;trail.visible=false}
+ const point=new V(),base=new V(),grip=new T.Quaternion(),aim=new T.Euler()
+ function swordPose(dt,wave,amount){
+ age+=dt
+ const ease=T.MathUtils.smoothstep,blend=(a,b)=>a+(b-a)*power
+ let power=ease(age,0,.16)*(1-ease(age,.46,.74))
+ let action=ease(age,.23,thrust?.39:.44)
+ let {arm,elbow,wrist}=arms[0]
+ chest.rotation.y+=power*(thrust?.45*action-.09:1.04*action-.45)
+ chest.rotation.x-=power*(thrust?.25:.12)*action
+ arm.rotation.x=blend(arm.rotation.x,thrust?.18+1.32*action:.43+.76*action)
+ arm.rotation.z=blend(-.29,thrust?-.35+.4*action:-.95+1.48*action)
+ elbow.rotation.x=blend(.46,thrust?1.12-action:1.04-.62*action)
+ const pitch=blend(-.49+.078*amount*wave,thrust?.16-.18*action:.8-1.11*action)
+ const bearing=blend(.53,thrust?.27-.38*action:1.66-2.95*action)
+ grip.copy(wrist.quaternion).premultiply(elbow.quaternion).premultiply(arm.quaternion).premultiply(chest.quaternion).premultiply(pelvis.quaternion).invert()
+ sword.quaternion.copy(grip).multiply(flat.setFromEuler(aim.set(pitch,bearing,blend(.72,thrust?.8:.26),'YXZ')))
+ trail.visible=age>.20&&age<.57
+ if(!trail.visible)return
+ sword.updateWorldMatrix(true,false)
+ point.set(0,0,-1.36).applyMatrix4(sword.matrixWorld)
+ base.set(0,0,-.35).applyMatrix4(sword.matrixWorld)
+ if(!contact&&age>.29&&age<.46)contact=strikeTarget(base,point,thrust)
+ root.worldToLocal(point);root.worldToLocal(base)
+ trace.array.copyWithin(6,0,54)
+ trace.setXYZ(0,point.x,point.y,point.z);trace.setXYZ(1,base.x,base.y,base.z)
+ samples=Math.min(10,samples+1);trailGeo.setDrawRange(0,6*(samples-1))
+ trace.needsUpdate=true;trail.material.opacity=.28*(1-ease(age,.42,.57))
+ }
  const lamp=group(arms[1].wrist,0,-.094,0)
  curve([[-.067,-.138,0],[-.076,-.049,0],[0,0,0],[.076,-.049,0],[.067,-.138,0]],.009,trim)
  cyl(0,-.291,0,.083,.097,.211,0xffda67,lit,8)
@@ -263,6 +333,7 @@ function createKnight(root){
  arm.rotation.set(-.19-(hold?.28:.49)*amount*wave-.1*pace,.035*s,s*(hold?.245:.14)+.033*breath)
  elbow.rotation.x=(hold?.71:.36)+amount*(.17+.28*pace+.114*wave*s)
  wrist.rotation.x=-.14;wrist.rotation.z=-s*.115}
+ swordPose(dt,wave,amount)
  swingSpeed+=dt*(23*amount*sin(phase+.58)-37*swing-5.8*swingSpeed)
  swing+=dt*swingSpeed
  inverse.copy(arms[1].wrist.quaternion).premultiply(arms[1].elbow.quaternion).premultiply(arms[1].arm.quaternion).premultiply(chest.quaternion).premultiply(pelvis.quaternion).invert()
@@ -282,5 +353,6 @@ function createKnight(root){
  clothPos.needsUpdate=true;cloth.computeVertexNormals()
  }
  const axis=new V(1,0,0)
+ animate.attack=attack;animate.reset=reset
  return animate
 }
