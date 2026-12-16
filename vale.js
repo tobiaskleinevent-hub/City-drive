@@ -78,7 +78,7 @@ function paint(){
  const {width:w,height:h}=renderer.domElement
  let x=Math.max(2,w>>2),y=Math.max(2,h>>2)
  frame.setSize(w,h);bloomA.setSize(x,y);bloomB.setSize(x,y)
- renderer.setRenderTarget(frame);renderer.render(scene,cam)
+ renderer.setRenderTarget(frame);renderer.render(battle.active?battle.world:scene,cam)
  renderer.setRenderTarget(bloomA);renderer.render(bright,ortho)
  let u=blur.material.uniforms
  u.tex.value=bloomA.texture;u.axis.value.set(1.64/x,0)
@@ -1603,6 +1603,7 @@ practice(2.51,32,-.78)
 practice(41.55,48,1.36)
 const segment=new T.Line3(),center=new V(),near=new V()
 function strikeTarget(a,b,stab){
+ if(battle.active)return battle.strike(stab)
  segment.set(a,b)
  for(let obj of targets){
  center.set(obj.x,ground(obj.x,obj.z)+1.16,obj.z)
@@ -1620,6 +1621,7 @@ function practiceTick(dt){
  obj.spark.material.opacity=Math.max(0,1-obj.time*4)
  }}
 function valid(x,z){
+ if(battle.active)return x*x+z*z<12.55**2
  if(targets.some(o=>(x-o.x)**2+(z-o.z)**2<.68**2))return false
  if(z>=24&&z<146){
  if(!inland(x,z,1)||hits(grove,x,z))return false
@@ -1652,17 +1654,18 @@ $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').oncl
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
 function hideUI(){document.body.classList.toggle('clean')}
 $('eye').onclick=hideUI
-function hit(){if(!free&&atlas.hidden)animateKnight.attack(performance.now())}
+function hit(){if(!free&&!battle.dead&&atlas.hidden)animateKnight.attack(performance.now())}
 $('strike').onpointerdown=e=>{e.preventDefault();e.stopPropagation();hit()}
-onkeydown=e=>{if(e.code==='KeyE'&&!e.repeat)hit();keys[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
+onkeydown=e=>{if(e.code==='KeyE'&&!e.repeat)hit();keys[e.code]=1;if(battle.active)return;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
 onkeyup=e=>keys[e.code]=0
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
 if(e.pointerId===look){manual=.55;heading=null;yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
-onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
+onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#hud,#battle,#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dz=0;knob.style.transform=''}if(e.pointerId===look)look=null;if(e.target.id)keys[e.target.id]=0}
 onblur=()=>{resetControl();keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
+const battle=createBattle()
 let clock=new T.Clock,t=0
 function draw(){
 let elapsed=clock.getDelta(),dt=Math.min(.07,elapsed);
@@ -1672,6 +1675,7 @@ if(slowFrames>36&&quality>1){quality=quality>1.3?1.19:.96;slowFrames=0;resize()}
 flock.forEach((b,j)=>{let a=t*.22+j*.84;b.position.set(17*sin(a),15+6*sin(3*a+j),-16+9*cos(a));b.rotation.y=.53*sin(a);b.children.forEach(w=>{if(w.name==="wing")w.rotation.z=Math.sign(w.scale.x)*.63*sin(t*6+j)})})
 let speed=dt*(keys.ShiftLeft?19:6),k=c=>keys[c]||0
 let xAxis=dx+k('KeyD')-k('KeyA'),zAxis=dz+k('KeyS')-k('KeyW'),len=Math.hypot(xAxis,zAxis)
+if(battle.dead){xAxis=zAxis=len=0}
 if(free){
  cam.rotation.set(pitch,yaw,0,'YXZ')
  cam.translateX(speed*xAxis);cam.translateZ(speed*zAxis)
@@ -1690,7 +1694,7 @@ if(free){
  let step=dt*(run?6.6:3.35),oldX=p.x,oldZ=p.z
  if(valid(p.x+u*step,p.z))p.x+=u*step
  if(valid(p.x,p.z+v*step))p.z+=v*step
- p.y=ground(p.x,p.z)
+ p.y=battle.active?0:ground(p.x,p.z)
  let dist=Math.hypot(p.x-oldX,p.z-oldZ)
  if(len>.04){let delta=Math.atan2(-u,-v)-hero.rotation.y;hero.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-14*dt))}
  if(dist>.0001&&look===null&&!manual){
@@ -1702,15 +1706,20 @@ if(free){
  let reach=cam.aspect<.8?4.65:5.2
  let height=Math.max(.56,2.55-reach*sin(pitch-.1)),d=reach*cos(pitch)
  let cx=p.x+sin(yaw)*d,cz=p.z+cos(yaw)*d
- for(let j=1;j<=16;j++){let f=j/16
+ if(battle.active){let along=p.x*sin(yaw)+p.z*cos(yaw);d=Math.min(5.1,Math.sqrt(along*along+15.35**2-p.lengthSq())-along);height=Math.max(3.1,4.05-3*sin(pitch+.12))}
+ else for(let j=1;j<=16;j++){let f=j/16
  if((p.z>146?obstructed(p.x+sin(yaw)*d*f,p.z+cos(yaw)*d*f):blocks.some(([x,z,r,s])=>s&&Math.abs(p.x+sin(yaw)*d*f-x)<r&&Math.abs(p.z+cos(yaw)*d*f-z)<s))||cz<-15&&Math.abs(cx)<4&&p.z+cos(yaw)*d*f<-15){
  d=Math.max(1,d*(j-1)/16);break}}
- let target=cam.aspect<.8?2.56:2.08
+ let target=battle.active?1.95:cam.aspect<.8?2.56:2.08
  if(d<reach*.64){height=Math.max(3.55,height);target=1.31}
  let cxFinal=p.x+sin(yaw)*d,czFinal=p.z+cos(yaw)*d
- height=Math.max(height,elevation(cxFinal,czFinal)-p.y+.56)
+ if(!battle.active)height=Math.max(height,elevation(cxFinal,czFinal)-p.y+.56)
  cam.position.set(cxFinal,p.y+height,czFinal)
  cam.rotation.set(Math.atan2(target-height,d),yaw,0,'YXZ')
+}
+if(battle.active){
+ animateKnight(dt,t,phase,stride,running)
+ battle.tick(dt);fxTime.value=t;paint();requestAnimationFrame(draw);return
 }
 let blend=landscape(free?cam.position:hero.position)
 if(free)stride*=Math.exp(-dt*12)

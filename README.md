@@ -51,3 +51,18 @@ Volg vanaf het kampvuur het pad naar het oosten om naar Zonnedal te klimmen. De 
 Druk op E voor een zwaai of twee keer binnen 280 ms voor een steek. Op je telefoon tik je één of twee keer op het zwaard. De oefenpoppen op de Maanbrug, bij het bospad en op de markt van Zonnedal veren terug bij een treffer. Dorpsbewoners krijgen geen schade.
 
 De camera volgt je looprichting. Sleep om zelf rond te kijken. In Freecam vlieg je met E omhoog en met Q omlaag.
+
+## Battle · de Sterrenring
+
+Tik op Battle voor een gevecht met 100 HP. Beweeg met WASD of de joystick. E of één tik op het zwaard geeft een brede zwaai (22 schade). Dubbel E of dubbel tikken geeft een langere steek (34 schade). De gekleurde cirkels kondigen aanvallen aan.
+
+| Wezen | HP | Aanval |
+| --- | ---: | --- |
+| Sintelhond | 40 | Sprong |
+| Dwaaloog | 48 | Lichtbol |
+| Grafkolos | 96 | Schokgolf rondom de kolos |
+| Nachtraaf | 56 | Lange duikvlucht |
+| Gifzwam | 64 | Gifplas die blijft liggen |
+| Vorstkoning | 80 | Drie ijsbollen tegelijk |
+
+Na twee verslagen wezens krijg je maximaal 15 HP terug. Na twee seconden volgt een nieuw duo. De eerste drie golven laten alle zes wezens zien. Daarna wisselt de volgorde. Elke kill levert 5 Dragonbreaths op. Je saldo blijft lokaal bewaard in dezelfde browser zolang de sitegegevens beschikbaar blijven. Verlaat brengt je terug naar je plek in de vallei.
