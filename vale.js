@@ -849,74 +849,9 @@ box(-sin(a)*3,cos(a)*3,0,.2,6.6,.18,wood,solid,a)
 for(let k=0;k<8;k++){let d=1.86+k*.56
 box(-sin(a)*d+cos(a)*.67,cos(a)*d+sin(a)*.67,0,1.15,.52,.11,k===6?0xbc5532:0xffe6bd,solid,a)}}
 flush(sails)
-const hero=group(scene),body=group(hero),legs=[],arms=[],navy=0x15213e,brass=0xebad50,silver=0xd1d8f6
-// Breastplate, gorget, riveted visor and crest. Local forward is -Z.
-orb(0,1.34,0,.337,.364,.225,steel)
-cyl(0,1.58,0,.231,.294,.144,iron)
-cyl(0,1.62,0,.228,.24,.036,brass)
-cyl(0,.944,0,.276,.363,.353,navy)
-for(let j=0;j<3;j++)cyl(0,1.09+j*.081,0,.282+j*.011,.298+j*.011,.073,steel)
-cyl(0,1.031,0,.317,.327,.105,0x462733)
-box(0,1.03,-.324,.16,.126,.04,brass)
-orb(0,1.881,0,.237,.285,.237,silver)
-cyl(0,1.83,0,.248,.226,.32,steel,solid,16)
-cyl(0,1.924,0,.253,.252,.07,navy,solid,16)
-cyl(0,1.98,0,.245,.266,.052,brass,solid,16)
-box(0,1.861,-.248,.04,.235,.034,brass)
-for(let i=-3;i<=3;i++)if(i)box(.045*i,1.804,-.241+.004*i*i,.018,.088,.024,iron)
-for(let i=0;i<8;i++)orb(0,2.174+.11*sin(i*.55),.055*i,.052,.11,.089,i%2?0xc52241:0x9d183b)
-for(let s of [-1,1]){
- orb(s*.239,1.9,0,.036,.059,.059,brass)
- for(let j=0;j<3;j++){orb(s*(.339+.044*j),1.532-.067*j,0,.209-j*.027,.145,.243-j*.023,j===1?brass:silver)}
- box(s*.089,1.4,-.23,.052,.265,.029,brass,solid,s*.7)
-}
-for(let side of [-1,1]){
- for(let j=0;j<4;j++)orb(side*(.295+.045*j),1.543-.013*j,.194,.019,.019,.019,brass)
- for(let j=0;j<4;j++)orb(side*.232*sin(.4*j+.17),1.86,.241*cos(.4*j+.17),.014,.014,.014,brass)}
-flush(body)
-const cloak=group(body,0,1.592,.195)
-for(let i=-7;i<=7;i++){let x=i*.045
- box(x,-.47,.057+.021*cos(i*2),.052,.96-.019*Math.abs(i),.05,i%2?0x9a1032:0xc41c3a,solid,-i*.012)
- box(x*1.12,-.926+.009*Math.abs(i),.068,.053,.041,.045,brass)}
-for(let j of [-1,1])for(let s of [-1,1])box(s*.074,-.4+j*.117,.108,.041,.291,.027,brass,solid,s*j*.577)
-orb(0,-.4,.125,.044,.067,.028,0xffecc0,lit)
-for(let side of [-1,1]){
- box(.302*side,-.462,.1,.018,.89,.018,brass,solid,-side*.074)
- for(let i=0;i<5;i++)box(side*(.23+.01*i),-.17-i*.147,.115,.036,.036,.016,brass,solid,P/4)
- for(let k of [-1,1])box(k*.133,-.406+side*.078,.111,.023,.255,.016,brass,solid,-k*side*.97)
-}
-box(0,-.469,.015,.59,.854,.079,0x86102a)
-
-flush(cloak)
-for(let s of [-1,1]){
- let hip=group(body,s*.168,.915),knee=group(hip,0,-.416,0),arm=group(body,s*.435,1.456)
- legs.push({hip,knee,s});arms.push({arm,s})
- cyl(0,-.21,0,.136,.107,.416,iron)
- orb(0,-.375,-.056,.132,.133,.123,steel)
- flush(hip)
- cyl(0,-.205,0,.123,.093,.356,silver)
- cyl(0,-.104,0,.135,.137,.047,brass)
- orb(0,-.395,-.055,.128,.099,.206,iron)
- orb(0,-.38,-.144,.125,.074,.137,steel)
- flush(knee)
- cyl(0,-.16,0,.103,.097,.32,navy)
- orb(0,-.31,0,.116,.116,.116,iron)
- cyl(0,-.415,-.045,.115,.084,.238,silver,solid,12,0,.32)
- cyl(0,-.53,-.079,.096,.097,.048,brass)
- orb(0,-.597,-.096,.092,.109,.106,iron)
- flush(arm)}
-let lamp=group(arms[1].arm,.03,-.58,-.12)
-cyl(0,-.114,0,.018,.019,.221,brass)
-cyl(0,-.34,0,.104,.104,.227,0xffe780,lit,6)
-for(let j=0;j<6;j++)cyl(.102*sin(j*P/3),-.34,.102*cos(j*P/3),.011,.011,.24,iron)
-cyl(0,-.193,0,.046,.16,.105,brass,solid,6)
-cyl(0,-.485,0,.15,.09,.078,brass,solid,6)
-flush(lamp)
-let aura=glow(0,-.34,.138,1.34,0xff8a15,.9),torch=light(0,-.34,0,0xffa034,2.5,3.7)
-lamp.add(aura,torch)
-shadow(0,0,1.68,1.2,.032)
-let shade=scene.children.at(-1);hero.add(shade)
-
+const hero=group(scene),brass=0xebad50,silver=0xd1d8f6
+const animateKnight=createKnight(hero)
+let running=false
 // The southern island
 island(14,0,110,23)
 function lantern(x,y,z){
@@ -1681,7 +1616,7 @@ if(free){
  p.y=ground(p.x,p.z)
  let dist=Math.hypot(p.x-oldX,p.z-oldZ)
  if(len>.04){let delta=Math.atan2(-u,-v)-hero.rotation.y;hero.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-14*dt))}
- phase+=dist*(run?2.45:3.28);stride+=((dist>.0001?(run?1:.63):0)-stride)*(1-Math.exp(-15*dt))
+ running=run&&dist>.0001;phase=(phase+dist*(run?2.28:3.64))%tau;stride+=((dist>.0001?1:0)-stride)*(1-Math.exp(-15*dt))
  pitch=T.MathUtils.clamp(pitch,-.97,.45)
  let reach=cam.aspect<.8?4.65:5.2
  let height=Math.max(.56,2.55-reach*sin(pitch-.1)),d=reach*cos(pitch)
@@ -1696,12 +1631,7 @@ if(free){
 }
 let blend=landscape(free?cam.position:hero.position)
 if(free)stride*=Math.exp(-dt*12)
-body.position.y=.014*sin(2.6*t)+stride*(.055*Math.abs(sin(phase))-.028)
-body.rotation.z=.046*stride*cos(phase)
-for(let {hip,knee,s} of legs){hip.rotation.x=stride*(s*.76*sin(phase)+.17);knee.rotation.x=-stride*(.13+.97*Math.max(0,-s*cos(phase)))}
-for(let {arm,s} of arms)arm.rotation.x=.12-stride*s*.53*sin(phase)
-lamp.rotation.x=-arms[1].arm.rotation.x+.14*sin(t*4)*stride
-cloak.rotation.x=-.14-stride*(.54+.12*sin(phase))-.04*sin(3*t)
+animateKnight(dt,t,phase,stride,running&&!free)
 sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t*.32
 
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
