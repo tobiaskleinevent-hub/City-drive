@@ -182,7 +182,8 @@ box(x+s*R,y+h+.42,z+c*R,R*.4,.92,R*.35,slate,wall,0,a)
 for(let k of [.31,.76]){let f=R*(1.09-.09*k);box(x+s*f,y+h*k,z+c*f,.38,1.55,.14,0x211933,solid,0,a);box(x+s*(f+.075),y+h*k,z+c*(f+.075),.19,1.28,.04,j%3?gold:0xb5caff,lit,0,a)}}
 if(spire){for(let j=0;j<3;j++)cyl(x,y+h+R*(.91+j*1.14),z,R*(.52-j*.26),R*(1.29-j*.36),R*1.85,roof,tile,16)
 orb(x,y+h+R*4.12,z,.2,.29,.2,gold,lit);cyl(x,y+h+R*4.12+1,z,0,.085,2,gold)}}
-function island(x,y,z,R){cyl(x,y-R*.64,z,R,R*.19,R*1.28,0x55476b,rough,16);cyl(x,y-.22,z,R,R,.45,0x467354,rough,24)
+function island(x,y,z,R){if(y===0){for(let i=0;i<32;i++)r();return}
+cyl(x,y-R*.64,z,R,R*.19,R*1.28,0x55476b,rough,16);cyl(x,y-.22,z,R,R,.45,0x467354,rough,24)
 for(let i=0;i<32;i++){let a=i*tau/32;cyl(x+sin(a)*R*.86,y-R*.36,z+cos(a)*R*.86,R*.16,R*.02,R*(.48+r()*.26),0x55496b,rough,6)}}
 flush(scene);island(0,4,-30,20)
 box(0,11,-19,18,14,5,slate,wall)
@@ -234,10 +235,33 @@ function peak(x,z,h,w,lean,index){
  part(g,x,-34+h/2,z,w*1.22,h,w,0x574677,rough,4,5,0,index,lean)
 }
 
-for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76||sin(a)>.68&&cos(a)>.05?162:88)+r()*70,h=25+r()*60;if(Math.hypot(sin(a)*R-14,cos(a)*R-250)>145)peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
+for(let j=0;j<94;j++){let a=j*tau/94,R=(cos(a)>.76||sin(a)>.68&&cos(a)>.05?162:88)+r()*70,h=25+r()*60;if(Math.hypot(sin(a)*R-14,cos(a)*R-250)>145&&(cos(a)*R<0||Math.abs(sin(a)*R)>112))peak(sin(a)*R,cos(a)*R,h*.91,18+r()*18,r()*.48-.24,j)}
 box(0,-25,0,350,2,350,0xafabff,lit)
 for(let j=0;j<80;j++)glow(r()*160-80,-18+r()*7,r()*160-80,22+r()*37,0xada0fc,.4)
-const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
+// The valley, the road network and the atlas all use the same world coordinates.
+function route(nodes,spacing=1.1){
+ const spline=new T.CatmullRomCurve3(nodes.map(([x,z])=>new V(x,0,z)))
+ return spline.getSpacedPoints(Math.ceil(spline.getLength()/spacing))
+}
+const river=route([[-25,22],[-20,34],[-21,44],[-17,57],[-7,73],[2,84],[14,87],[31,88],[39,99],[34,113],[24,116],[14,116],[2,119],[-1,129],[14,137],[33,143],[39,161],[31,180],[15,208],[30,214],[47,239],[36,254],[16,261],[10,280],[-8,302],[-19,334],[-13,356],[6,376],[24,396]],.78)
+const northRoads=[
+ [[0,24],[0,32],[3.6,38],[5,44],[1,49],[3,58],[11,66],[14,75],[14,81]],
+ [[-16,44],[-8,44],[-4,46],[1,49]],
+ [[5,44],[11,41],[18,44],[24,44]],
+ [[-35,44],[-34,54],[-41,69],[-34,85],[-15,98],[-5,104],[6,104],[14,104]],
+ [[44,58],[43,70],[34,78],[27,88],[16,94],[15,101],[14,104]],
+ [[14,93],[14,104],[7,111],[5,120],[10,125],[14,126]],
+ [[14,104],[21,109],[24,117],[21,124],[14,126]],
+ [[-34,85],[-40,111],[-32,128],[-19,149],[1,164]],
+ [[43,70],[58,85],[61,108],[51,130],[56,154],[46,180],[34,199],[34,224]]
+]
+const northLines=northRoads.map(nodes=>route(nodes))
+function closeLine(row,x,z,width){
+ return row.some(p=>(p.x-x)**2+(p.z-z)**2<width*width)}
+function keepClear(x,z){
+ return closeLine(river,x,z,3.8)||northLines.some(line=>closeLine(line,x,z,2.38))}
+
+const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){if(z>20&&z<146&&keepClear(x,z))return;blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
 for(let j=0;j<5;j++){let w=h*(.206-j*.032),Y=y+h*(.37+j*.133)
 for(let m=0;m<8;m++){
  let a=m*P/4+j*2.6,X=x+sin(a)*w*.67,Z=z+cos(a)*w*.67
@@ -374,7 +398,9 @@ const homes=[
  // Kaarsenhof
  [2.8,5.14,3.87,-.56,2,4],[2.97,4.91,4.3,.52,1,2],[2.79,3.06,4.25,.24,0,3],
  [2.93,5.47,4.33,-.43,3,6],[2.95,5.24,3.57,.31,0,0],[2.69,5.42,4.47,-.25,2,5],
- [2.85,4.82,3.81,.42,1,1],[2.8,3.14,3.71,-.53,3,3]
+ [2.85,4.82,3.81,.42,1,1],[2.8,3.14,3.71,-.53,3,3],
+ [2.83,3.22,3.76,.39,0,3],[2.5,4.89,3.63,-.26,1,1],[2.97,3.13,4.01,-.36,2,0],
+ [2.65,4.72,3.81,.32,3,5],[2.58,3.18,3.62,.49,0,3],[2.81,4.89,3.54,-.58,1,4]
 ]
 // One shared hand-painted sign sheet, with a different constellation for each address.
 const hangingSigns=canvas(1024,(g,N)=>{
@@ -574,7 +600,7 @@ function house(x,z,a,id){
  b(signX,signY-.051,D+.81,.106,.811,.811,metal)
  for(let sign of [-1,1]){
  let g=new T.PlaneGeometry(.76,.76),uv=g.attributes.uv
- for(let k=0;k<4;k++)uv.setXY(k,(id%6+.025+.95*uv.getX(k))/6,1-(Math.floor(id/6)+.975-.95*uv.getY(k))/6)
+ for(let k=0;k<4;k++)uv.setXY(k,((id%33)%6+.025+.95*uv.getX(k))/6,1-(Math.floor((id%33)/6)+.975-.95*uv.getY(k))/6)
  part(g,signX+.059*sign,signY-.051,D+.81,1,1,1,0xffffff,hangingSigns,1,1,0,sign*P/2)}
  if(id%3===0||id===8){
  let X=x+cos(a)*chimneyX-sin(a),Z=z-cos(a)-sin(a)*chimneyX
@@ -713,6 +739,7 @@ for(let i=0;i<120;i++){
  let x=-44+38*r()-19,z=44+38*r()-19
  if(Math.hypot(x+44,z-44)>19||Math.abs(z-44)<2.8||Math.abs(x+44)<3||Math.hypot(x+44,z-30)<6)continue
  let h=.48+r()**3*5.5,w=.29*h,c=i%3?0x42efff:0xff9a42
+ if(keepClear(x,z))continue
  if(h>2)blocks.push([x,z,.57])
  cyl(x,h*.48,z,.055*h,.083*h,h,c,lit,8)
  for(let n=0;n<12;n++){
@@ -780,7 +807,7 @@ for(let j=0;j<49;j++){
  orb(x,.035,z,.5,.049,.46,0x85859c,rough)}
 for(let j=0;j<18;j++){
  let s=j%2?1:-1,x=-30-j*1.41,z=44+s*(2.5+r()*1.9),h=1+r()*3.2
- if(Math.abs(x+44)<2)continue;let c=j%3?0x5cedff:0xff9f40
+ if(Math.abs(x+44)<2||keepClear(x,z))continue;let c=j%3?0x5cedff:0xff9f40
  cyl(x,h*.5,z,.084,h*.088,h,c,lit)
  cyl(x,h,z,.22*h,.22*h,.12*h,c,lit)
  orb(x,h*1.09,z,.26*h,.123*h,.26*h,j%3?0x4562d3:0xc43b55)
@@ -1070,9 +1097,15 @@ function life(t){
  globe.rotation.set(t*.27,t*.69,t*.17)
  steam.forEach((s,j)=>{let p=(t*.47+j*.1)%1;s.position.set(5+.35*sin(t+j)+p*.24,1.48+1.79*p,100+.2*cos(j));s.scale.setScalar(.38+p);s.material.opacity=.35*(1-p)})
  rings.forEach((s,j)=>{let p=(t*.36+j*.136)%1;s.scale.setScalar(.18+p*1.33);s.material.opacity=.32*(1-p)})
- walkers.forEach(({root,trunk,feet,hands,x,z,rx,rz,cook},j)=>{
+ walkers.forEach(({root,trunk,feet,hands,x,z,rx,rz,cook,trip},j)=>{
  let a=t*2.19/Math.max(1,rx,rz)+j*2.37,step=t*7.37+j
- root.visible=root.position.distanceToSquared(cam.position)<45**2
+ if(trip){
+ let f=(trip.offset+1.86*t/trip.length)%2,u=1-Math.abs(1-f)
+ let pos=trip.track.getPointAt(u),dir=trip.track.getTangentAt(u)
+ root.position.set(pos.x,.085,pos.z)
+ root.rotation.y=Math.atan2(dir.x,dir.z)+(f>1?P:0)
+ }
+ root.visible=root.position.distanceToSquared(cam.position)<56**2
  if(!root.visible)return
  if(cook){
  trunk.position.y=.36;trunk.rotation.y=.126*sin(t*2.5)
@@ -1084,8 +1117,8 @@ function life(t){
  ladle.quaternion.setFromUnitVectors(new V(0,-1,0),end.clone().sub(ladle.position).normalize())
  ladle.scale.y=ladle.position.distanceTo(end)/1.12
  }else{
- root.position.set(x+rx*sin(a),.074,z+rz*cos(a))
- root.rotation.y=Math.atan2(rx*cos(a),-rz*sin(a))
+ if(!trip){root.position.set(x+rx*sin(a),.074,z+rz*cos(a))
+ root.rotation.y=Math.atan2(rx*cos(a),-rz*sin(a))}
  trunk.position.y=.065*Math.abs(sin(step))
  for(let i=0;i<2;i++){feet[i].rotation.x=(i?1:-1)*.52*sin(step);hands[i].rotation.x=-feet[i].rotation.x*.8-.14}
  }})
@@ -1215,8 +1248,8 @@ let starts=[[0,18.3],[0,49],[2.5,44.8],[44,50],[-27,44],[-44,46],[-44,48],[14,81
 const nightNames=['Vlindermaan','Grijnsdorp','Spiraalslot','Ogenvallei','De Waker','Kaarsenhof','Goudtroon','Gifketel']
 const angles=[.21,.294,.327,.105,.32,.334,.168,-.034]
 // The same coastline and paths drive the terrain, walking bounds and atlas.
-const land=group(scene),trails=[]
-const coast=[[146,6,23],[156,-15,43],[172,-32,69],[186,-47,76],[207,-42,112],[231,-67,122],[254,-79,91],[274,-71,96],[292,-96,112],[315,-93,119],[340,-76,113],[365,-85,105],[383,-69,77],[394,-31,39],[400,-16,11]]
+const land=group(scene),trails=[],groveProps=[]
+const coast=[[18,-52,32],[24,-64,57],[39,-70,70],[61,-66,74],[77,-55,74],[95,-62,82],[113,-55,78],[128,-47,67],[148,-39,75],[164,-41,77],[176,-52,88],[186,-47,89],[207,-56,112],[231,-67,122],[254,-79,91],[274,-71,96],[292,-96,112],[315,-93,119],[340,-76,113],[365,-85,105],[383,-69,77],[394,-31,39],[400,-16,11]]
 function shore(z){
  for(let j=1;j<coast.length;j++){
  let [v,l,h]=coast[j-1],[w,m,k]=coast[j]
@@ -1252,6 +1285,38 @@ box(14,-27,270,440,2,440,0xada7ef,lit)
 for(let j=0;j<52;j++){
  let a=j*tau/52
  if(cos(a)<.8)peak(14-160*sin(a),275-175*cos(a),35+r()*56,17+r()*11,r()*.3,j)}
+function bankFrame(row,i){
+ let t=row[Math.min(i+1,row.length-1)].clone().sub(row[Math.max(0,i-1)]).normalize()
+ return [t.z,-t.x]
+}
+const banks=river.map((p,i)=>{
+ let [nx,nz]=bankFrame(river,i),w=2.48+.38*sin(i*.112)+.34*sin(i*.045)
+ return [-1,1].map(s=>[p.x+s*nx*w,p.z+s*nz*w])
+})
+// Current, shallow margins and moving reflections.
+{
+ let geo=new T.BufferGeometry(),pos=[],uv=[],ix=[]
+ banks.forEach((pair,i)=>{
+ for(let j=0;j<2;j++){pos.push(pair[j][0],.001,pair[j][1]);uv.push(j,i*.78)}
+ let k=i*2;if(i)ix.push(k-2,k,k-1,k-1,k,k+1)})
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix)
+ let mat=new T.ShaderMaterial({uniforms:{time:fxTime,fogTint:{value:scene.fog.color}},side:T.DoubleSide,
+ vertexShader:`varying vec2 v;varying float distanceToEye;
+ void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);distanceToEye=length(p.xyz);gl_Position=projectionMatrix*p;}`,
+ fragmentShader:`uniform float time;uniform vec3 fogTint;varying vec2 v;varying float distanceToEye;
+ void main(){
+ float t=v.y-time*.72,x=v.x*2.-1.,edge=abs(x);
+ float wave=sin(t*4.2+sin(x*6.+t)*2.)+.54*sin(t*13.+x*14.+sin(x*9.-time));
+ vec3 c=mix(vec3(.015,.031,.13),vec3(.024,.23,.29),smoothstep(.15,1.,edge));
+ c+=vec3(.052,.09,.19)*(.48+.42*wave);
+ c+=vec3(.32,.54,.88)*smoothstep(1.38,1.54,wave)*(.46+.41*sin(t*.4));
+ c+=vec3(.12,.25,.32)*smoothstep(.89,1.,edge+.045*wave);
+ gl_FragColor=vec4(mix(c,fogTint,1.-exp(-.00016*distanceToEye*distanceToEye)),1.);
+ }`})
+ land.add(new T.Mesh(geo,mat))
+}
+
 // A timber causeway starts on the far bank of the lily pond.
 for(let j=0;j<51;j++)box(14,.014,125+j*.5,5,.134,.483,j%2?wood:0x986346,rough)
 for(let s of [-1,1]){
@@ -1263,13 +1328,14 @@ for(let s of [-1,1]){
 function trail(width,...nodes){
  let path=new T.CatmullRomCurve3(nodes.map(([x,z])=>new V(x,0,z)))
  let samples=path.getSpacedPoints(Math.ceil(path.getLength()/1.3))
- trails.push(samples)
+ samples.width=width;trails.push(samples)
  let rows=samples.map((p,i)=>{
  let tangent=samples[Math.min(i+1,samples.length-1)].clone().sub(samples[Math.max(0,i-1)]).normalize()
  return [-1,1].map(side=>{
  let w=side*(width+.14*sin(i*.44)+.12*r())
  return [p.x+w*tangent.z,p.z-w*tangent.x]})})
- strip(rows,.004+trails.length*.001,width>2?0x877494:0xa07d6c,width>2?road:rough)
+ strip(rows,.006+trails.length*.00063,width>2?0x877494:0x95819a,road)
+ if(trails.length>12&&trails.length<=20)return
  for(let i=6;i<rows.length-4;i+=12){
  let [x,z]=rows[i][i%5<2?0:1]
  cyl(x,.59,z,.082,.135,1.21,wood,rough);lantern(x,1.51,z)}
@@ -1286,6 +1352,62 @@ trail(1.46,[-4,263],[-17,253],[-20,239],[-29,231])
 trail(1.73,[8,341],[10,349],[20,355],[42,351],[57,341],[56,317],[63,305],[77,303],[79,311])
 trail(2.3,[34,224],[37,239],[53,248],[63,266],[77,279],[82,290],[77,303])
 trail(1.42,[-45,323],[-30,337],[-9,348],[10,349])
+// Use the same tapered paving in the streets and along their approaches.
+const villageLines=[]
+for(let b of districts){
+ let nodes=b.id>=6?[[0,14],[0,10]]:b.id===2||b.id===5?[[0,18],[0,12],[0,-15]]:b.id===4?[[0,18],[0,10],[0,-8],[0,-20],[0,-24]]:[[0,18],[.15,10],[0,-8],[0,-18]]
+ let points=nodes.map(([u,v])=>[b.x+u*b.c+v*b.s,b.z+v*b.c-u*b.s])
+ villageLines.push(route(points))
+ trail(b.id>=6?2.36:b.id===0||b.id===3?2.26:3.1,...points)
+}
+for(let [i,nodes] of northRoads.entries())trail([2.21,1.66,2.12,1.82,2.19,1.64,1.59,1.35,1.78][i],...nodes)
+// Intermittent stone walls, worn verges, and wooden crossings where trails meet the river.
+function crossing(x,z){
+ return closeLine(river,x,z,3.03)}
+function marginPoint(row,i,d){
+ let [nx,nz]=bankFrame(row,i)
+ return [row[i].x+nx*d,row[i].z+nz*d]}
+for(let [j,row] of trails.entries()){
+ let width=row.width
+ for(let i=1;i<row.length-1;i++){
+ let {x,z}=row[i],[nx,nz]=bankFrame(row,i),angle=Math.atan2(-nz,nx)
+ if(crossing(x,z)&&Math.hypot(x-14,z-116)>7){
+ let span=row[i].distanceTo(row[i-1])
+ for(let q of [-1,1])box(x-q*nz*span*.25,.032,z+q*nx*span*.25,width*2+.44,.064,span*.52,q===1?0x9e6d50:0x7d5039,rough,0,angle)
+ if(i%3===0)for(let s of [-1,1]){
+ let [u,v]=marginPoint(row,i,s*(width+.17))
+ cyl(u,.51,v,.114,.152,1.21,wood,rough)
+ orb(u,1.18,v,.106,.166,.099,0xffcb70,lit)}
+ continue}
+ if(j>=12&&j<20)continue
+ for(let s of [-1,1]){
+ let [u,v]=marginPoint(row,i,s*(width+.21+.31*r()))
+ if(!inland(u,v,1)||crossing(u,v))continue
+ if(i%3!==0)orb(u,.016,v,.22+.31*r(),.047,.18+.21*r(),0x817796,rough)
+ if((j+3*s+Math.floor(i/8))%7===0&&i>3&&i<row.length-4&&!trails.some(other=>other!==row&&closeLine(other,u,v,3.1))){
+ let [m,n]=marginPoint(row,i,s*(width+1.05))
+ box(m,.327,n,.43,.64,1.32,0x897f9e,wall,0,angle)
+ box(m,.67,n,.54,.119,1.31,slate,rough,0,angle)
+ groveProps.push([m,n,.59])}
+ for(let k=0;k<3;k++){
+ let h=.17+r()*.37
+ part(sprig,u+s*.13*k,h*.38,v,.072,h,.084,0x427455,solid,1,1,.28,k,.4*k-.5)}
+ if(i%4===0)orb(u,.368,v,.105,.087,.111,i%8?0xc1b3ff:gold,lit)
+ }}
+}
+for(let i=2;i<banks.length-2;i++){
+ let s=i%2,[x,z]=banks[i][s]
+ if(nearTrail(x,z,3.2)||Math.abs(z-44)<3&&Math.abs(x+21)<5||Math.abs(x-14)<3.3&&z<153)continue
+ if(i%3!==0)orb(x,.042,z,.32+.44*r(),.09+.27*r(),.42+r()*.35,0x6a6c85,rough)
+ if(i%3===0){
+ for(let q=-1;q<=1;q++){
+ let h=.48+.51*r()
+ cyl(x+q*.17,h*.5,z,.02,.036,h,0x568b50,solid,5)
+ orb(x+q*.17,h,z,.064,.148,.065,0xb47c50)}
+ if(i%9===0)orb(x,.35,z,.116,.094,.135,0x82eaff,lit)}
+}
+flush(land)
+
 // A wayside observatory tucked against a pool.
 cyl(21,-.03,226,6,6,.138,0x87789a,road,40)
 cyl(21,.33,226,2.45,2.8,.66,slate,wall,32)
@@ -1296,6 +1418,54 @@ for(let j=0;j<3;j++)part(new T.TorusGeometry(2.1+j*.31,.07,6,56),0,0,0,1,1,1,gol
 for(let s of [-1,1])cyl(0,s*.81,0,0,.94,1.64,0xa5ffff,lit,6,s<0?P:0)
 flush(compass);glow(21,4,226,8,0x41bfff)
 const treesStart=blocks.length
+// Smallholdings at the edge of town. Keep roads clear of vegetation.
+const crofts=[[51,71,-P/2,33],[51,99,P/2,34],[-32,74,-P/2,35],[-24,102,-P/2,36],[23,153,-P/2,37],[45,256,P/2,38]]
+for(let [x,z,a,id] of crofts){
+ house(x,z,a,id)
+ let s=sin(a)
+ for(let side of [-1,1]){
+ for(let j=0;j<5;j++){
+ let u=x+s*(j*.92-2),v=z+side*4.4
+ cyl(u,.51,v,.078,.115,1.08,wood,rough,6)
+ if(j)for(let y of [.34,.75])box(u-s*.46,y,v,1.01,.108,.107,wood,rough)}
+ for(let j=0;j<9;j++){
+ let u=x+s*(r()*4-2),v=z+side*(4.73+r()*.68)
+ orb(u,.226,v,.34,.32,.27,j%3?0x507844:0x9f542a,rough)}}
+}
+flush(land)
+// Ridges form silhouettes instead of an abrupt flat horizon.
+for(let j=0;j<coast.length-1;j++){
+ let [z]=coast[j],[next]=coast[j+1]
+ for(let side of [-1,1])for(let q=0;q<4;q++){
+ let v=z+(next-z)*q/4,[l,h]=shore(v),u=(side<0?l:h)+side*(6+r()*7)
+ if(Math.hypot(u-63,v-46)<25)continue
+ let w=9+r()*12
+ orb(u,-2.8,v,w*.71,7+r()*16,w,0x393e67,rough,.16*side)
+ orb(u-side*4,-2.9,v,w*.6,5+r()*6,w*.84,0x245452,rough)
+ }}
+flush(land)
+
+for(let j=0;j<520;j++){
+ let x=-69+r()*152,z=25+125*r()
+ if(!inland(x,z,2)||keepClear(x,z)||nearTrail(x,z,3.8)||Math.abs(z-44)<4||Math.hypot(x-14,z-116)<10||Math.abs(x-14)<4&&z>75||x>26&&z<64||z<61&&x<25||hits(blocks,x,z)||groveProps.some(([u,v])=>Math.hypot(u-x,v-z)<1.9)||crofts.some(([u,v])=>Math.hypot(u-x,v-z)<7))continue
+ if(Math.hypot(x-25,z-103)<9||Math.hypot(x-5,z-100)<9)continue
+ if(j%3===0)pine(x,z,5+r()*10)
+ else{
+ let h=2+5*r()
+ cyl(x,h*.39,z,.094,.188,h*.78,wood,rough,6)
+ for(let k=0;k<4;k++){
+ let w=1.03+.09*h
+ orb(x+.78*sin(k*2),h*.68+.27*k,z+.83*cos(k*2),w,w*1.14,w,j%4?0x235747:0x723e62,rough)}
+ blocks.push([x,z,.48])}}
+for(let i=0;i<350;i++){
+ let x=-85+r()*191,z=35+345*r(),w=2+r()*5
+ if(!inland(x,z,1)||nearTrail(x,z,w+2.3)||closeLine(river,x,z,w+2.6))continue
+ if(z<62||Math.hypot(x-14,z-109)<26||Math.hypot(x-18,z-214)<18||districts.some(b=>Math.hypot(x-b.x,z-b.z)<26)||crofts.some(([u,v])=>Math.hypot(u-x,v-z)<w+5))continue
+ orb(x,-1.1,z,w,1.6+w*.45,w,0x315639,rough)
+ blocks.push([x,z,w*.94])
+}
+flush(land)
+
 blocks.push([21,226,3],[15,208,10])
 cyl(15,.003,208,9.8,9.8,.085,0x2948aa,solid,52)
 for(let i=0;i<64;i++){
@@ -1306,7 +1476,8 @@ function nearTrail(x,z,d){
  return trails.some(row=>row.some(p=>(p.x-x)**2+(p.z-z)**2<d*d))
 }
 function clearGround(x,z,w){
- if(!inland(x,z,2)||z<151||Math.hypot(x-15,z-208)<11+w||Math.hypot(x-21,z-226)<6+w)return false
+ if(crofts.some(([u,v])=>Math.hypot(u-x,v-z)<6))return false
+ if(!inland(x,z,2)||z<151||closeLine(river,x,z,w+3.1)||Math.hypot(x-15,z-208)<11+w||Math.hypot(x-21,z-226)<6+w)return false
  for(let b of districts){
  let [u,v]=localPoint(b,x,z)
  if(Math.abs(u)<(b.id>=6?12:19)+w&&Math.abs(v)<21+w)return false}
@@ -1328,7 +1499,31 @@ for(let j=0;j<2550;j++){
  cyl(x,h*.5,z,.014,.07,h,0x469769,solid,4)
  if(j%3===0)orb(x,h,z,.129,.124,.129,j%2?0xc194ff:gold,lit)}
 flush(land)
-const grove=blocks.splice(treesStart)
+const grove=blocks.splice(treesStart).concat(groveProps)
+// Couriers travel between settlements, following the same curves as the player.
+function courier(shirt,cap,offset,...legs){
+ let points=[]
+ for(let leg of legs){
+ let row=typeof leg==='number'?trails[leg]:route(leg)
+ if(points.length){
+ let end=points.at(-1)
+ if(end.distanceTo(row[0])>end.distanceTo(row.at(-1)))row=row.slice().reverse()
+ while(row.length>1&&end.distanceTo(row[1])<end.distanceTo(row[0]))row=row.slice(1)
+ }
+ for(let p of row)if(!points.length||points.at(-1).distanceTo(p)>.65)points.push(p)
+ }
+ let track=new T.CatmullRomCurve3(points)
+ villager(points[0].x,points[0].z,0,0,shirt,cap)
+ let w=walkers.at(-1)
+ w.trip={track,length:track.getLength(),offset}
+}
+courier(0x74324b,0x346458,.23,28)
+courier(0x345998,0x9e3431,.71,23)
+courier(0x4d3391,0xc45c26,.13,[[14,126],[14,140],[14,149]],0,12,1,13)
+courier(0x3b7554,0x86324d,.6,[[14,235],[8,246],[-2,252],[-4,263],[6,276],[17,281]],6,15)
+courier(0x7d385a,0x5e4496,.35,10,[[77,303],[79,313],[79,324]])
+courier(0x456875,0xba3a2a,.72,2,14)
+
 views.push(['Sterplein',17,3,238,.095,-.31])
 starts.push([17,235])
 function localPoint(b,x,z){return [(x-b.x)*b.c-(z-b.z)*b.s,(z-b.z)*b.c+(x-b.x)*b.s]}
@@ -1342,6 +1537,7 @@ function obstructed(x,z){
  if(b.id===3&&Math.hypot(u+1.26,v-1.42)<1.07)return true
  if(b.id===4&&(Math.hypot(u,v+38)<11.5||Math.hypot(u+17,v+32)<6.3))return true
  if((b.id===2||b.id===5)&&(v< -15&&v> -30&&w<11||v>=-15&&v<13.8&&Math.abs(w-3.47)<.57))return true
+ if(b.id>=6&&((Math.abs(v-12.1)<.86&&w>3.74&&w<10.7)||Math.hypot(w-9.54,v-11.02)<1.9))return true
  if(b.id>=6&&(w<10.7&&v> -10&&v<12.8&&(w>9.2||v< -5||w<2.6&&v<(b.id===7?3.5:2)||Math.abs(w-7.9)<1&&[-7,-2,4,10].some(q=>Math.abs(v-q)<1))))return true
  }
  return false
@@ -1362,19 +1558,22 @@ function drawMap(p){
  function label(x,z,text,size=12){
  g.font=size+'px Georgia';g.textAlign='center';g.fillStyle='#ffedbd';g.lineWidth=3.5;g.strokeStyle='#15132d';g.strokeText(text,x,z);g.fillText(text,x,z)}
  label(14,-43,'✧   V E S P E R V A L E   ✧',14)
- for(let [x,z,r] of [[0,-24,14],[14,53,35],[-44,44,20],[46,46,21],[14,110,23]])disk(x,z,r,'#234052')
- path(0,-24,0,44);path(-44,44,61,44);path(14,53,14,109);path(14,125,14,150)
+ disk(0,-24,14,'#234052')
+ path(0,-24,0,24)
  disk(14,116,7,'#4797ca')
  g.beginPath()
  for(let [x,z] of rim)g.lineTo(x,z)
  g.closePath();g.fillStyle='#234052';g.fill();g.strokeStyle='#a58c77';g.stroke()
+ g.beginPath();for(let p of river)g.lineTo(p.x,p.z)
+ g.lineWidth=5;g.strokeStyle='#529bc6';g.stroke()
+ disk(14,116,7,'#4797ca')
+ path(-44,44,-16,44);path(44,30,44,60);path(24,44,61,44);path(14,80,14,94);path(14,125,14,150)
  for(let points of trails){
  g.beginPath();for(let p of points)g.lineTo(p.x,p.z)
  g.lineWidth=2;g.strokeStyle='#c9a477';g.stroke()}
  disk(15,208,9,'#4797ca')
  for(let b of districts){
- if(b.id<6)path(b.x-18*b.s,b.z-18*b.c,b.x+18*b.s,b.z+18*b.c,2)
- else path(b.x,b.z,b.x+13*b.s,b.z+13*b.c,2)
+
  disk(b.x,b.z,3.8,'#edbb71')
  label(b.x+(b.id===0?-14:0),b.z+(b.id===4?-10:15),nightNames[b.id])}
  disk(21,226,4,'#9891ff')
@@ -1392,21 +1591,22 @@ function landscape(p){
  for(let b of districts){
  let distance=Math.hypot(p.x-b.x,p.z-b.z)
  if(distance<best){best=distance;nearest=b}
- if(!b.world&&(distance<105||free&&distance<180)){
+ if(!b.world&&(distance<142||free&&distance<226)){
  b.world=nightWorld(b.id);b.world.root.position.set(b.x,0,b.z);b.world.root.rotation.y=b.a
  }
  if(b.world){
- b.world.root.visible=distance<(free?181:106)
+ b.world.root.visible=distance<(free?227:143)
  if(b.world.root.visible)b.world.animate(t)
  }}
  let label=views[view][0]
- if(p.z>130){
- label=p.z<152?'Sterrenbrug':best<21?nightNames[nearest.id]:Math.hypot(p.x-21,p.z-226)<14?'Sterplein':'Dwaalwoud'
+ if(p.z>130&&!(p.z<152&&Math.abs(p.x-14)>5)){
+ label=p.z<152&&Math.abs(p.x-14)<5?'Sterrenbrug':best<(nearest.id>=6?27:23)?nightNames[nearest.id]:Math.hypot(p.x-21,p.z-226)<14?'Sterplein':'Dwaalwoud'
  }else{
  let dist=Infinity
  for(let i=0;i<12;i++){
  let d=Math.hypot(p.x-starts[i][0],p.z-starts[i][1])
  if(d<dist){dist=d;label=views[i][0]}}
+ if((dist>23||p.z>130)&&p.z>24)label=p.x<0?"Molenvelden":"Zilveroevers"
  }
  let title='✧  '+label+'  ✧'
  if($('name').textContent!==title)$('name').textContent=title
@@ -1416,18 +1616,20 @@ function landscape(p){
  night.night.value=nearest.id+1;night.mixNight.value=blend
  night.tint.value=1-T.MathUtils.smoothstep(14,29,best)
  scene.fog.color.set(0x8976d9).lerp(nightFog,blend)
- scene.fog.density=.0115+.002*blend
+ scene.fog.density=(.0108+.0018*blend)*(1-.54*T.MathUtils.smoothstep(p.y,12,78))
  return blend
 }
 const moonKey=new C(0xa6b5ff),nightFog=new C(0x47368e)
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .092;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .063;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
- if(z>=129&&z<=150&&Math.abs(x-14)<1.98)return true
+ if(z>=24&&z<146){
+ if(!inland(x,z,1)||hits(grove,x,z))return false
+ if(Math.abs(x-14)>1.94&&Math.abs(x-14)<2.57&&(z>80&&z<93.9||z>126&&z<150))return false
+ if(x>-27&&x< -16&&Math.abs(z-44)>1.59&&Math.abs(z-44)<2.31)return false
+ return !hits(blocks,x,z)}
  if(z>=146)return inland(x,z,1)&&!obstructed(x,z)
- if(z<24&&Math.abs(x)<3.8)return Math.abs(x)<2.33&&z>-14.45
- if(!(Math.hypot(x-14,z-110)<22||(Math.abs(x-14)<1.86&&z>79&&z<94)||Math.hypot(x-14,z-53)<35||Math.hypot(x-46,z-46)<21||Math.hypot(x+44,z-44)<20||(x>-28&&x<-15&&Math.abs(z-44)<1.53)))return false
- return !blocks.some(([u,v,r,s])=>s?Math.abs(x-u)<r&&Math.abs(z-v)<s:(x-u)**2+(z-v)**2<r*r)
+ return Math.abs(x)<2.33&&z>-14.45
 }
 function go(i){
  view=(i+views.length)%views.length
@@ -1505,7 +1707,7 @@ sails.rotation.z=-t*.34;star.material.rotation=t*.31;portal.material.rotation=-t
 if(!free&&Math.abs(hero.position.x+44)<2.9&&hero.position.z>57&&hero.position.z<58)go(0)
 residents.forEach((g,j)=>{g.rotation.y=.108*sin(t*1.39+j*2);g.position.y=.015+.027*sin(2*t+j);g.rotation.x=.024*sin(t*1.81+j)})
 
-if(blend<1){life(t);flicker(t);sunshine(t,dt);fly(t)}
+life(t);if(blend<1){flicker(t);sunshine(t,dt);fly(t)}
 let day=T.MathUtils.smoothstep(free?cam.position.x:hero.position.x,19,39)*(1-T.MathUtils.smoothstep(cam.position.z,64,81))
 sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.time.value=t
 ambient.intensity=1.28+day*.64;key.intensity=2.36+day*1.5;key.color.set(0xb7caff).lerp(new C(0xffe2b2),day)

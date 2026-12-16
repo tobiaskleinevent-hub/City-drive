@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=creatures10)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=valley11)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -22,15 +22,19 @@ De maan werpt vaste schaduwen over de omgeving. De game berekent de gloed rond f
 
 De zon wordt wakker als je het marktplein nadert. Ze volgt de ridder met haar ogen en knipoogt na een paar seconden. Vanaf de oostelijke steiger zie je het luchtschip voorbijvaren. Met de freecam kun je naast het schip vliegen.
 
+## De rivier en de vallei
+
+De rivier stroomt onder de houten brug bij de molen door, langs de Lampionbrug en via het Leliemeer naar het Dwaalwoud. Vanaf de molen loopt een westelijke bosroute naar de Vlindermaan. Vanuit Zonnedal kun je langs de oostoever doorlopen naar De Waker. Bij de onverharde oevers kun je door het ondiepe water waden. Zes reizigers volgen de wegen tussen de dorpen.
+
 ## Eén wereld
 
-Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=creatures10#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=valley11#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
 
 Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.
 
 ## Huizen
 
-De 33 woningen hebben een eigen gevel, dakprofiel en uithangbord. Verken de dorpen met de pijltjes of loop door de straten. Bekijk de zijgevels en daken met Freecam. De woningen hebben alleen een buitenkant.
+De 39 woningen hebben een eigen gevel, dakprofiel en uithangbord. Verken de dorpen met de pijltjes of loop door de straten. Bekijk de zijgevels en daken met Freecam. De woningen hebben alleen een buitenkant.
 
 ## Wezens van de nacht
 

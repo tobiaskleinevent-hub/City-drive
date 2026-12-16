@@ -128,6 +128,13 @@ function nightWorld(id){
  tower(s*8,0,-25,2.6,13)
  box(s*8,3,-20,5,6,9,slate,wall)}
  box(0,5,-21,10,10,6,slate,wall)
+ box(0,2.4,-17.88,4.23,4.8,.22,wood,rough)
+ for(let j=-5;j<=5;j++)box(j*.362,2.73,-17.68,.083,5.47,.129,iron)
+ for(let s of [-1,1]){
+ box(2.35*s,2.52,-17.79,.58,5.04,.71,edge,wall)
+ lantern(2.35*s,3.48,-17.16)}
+ for(let j=0;j<13;j++){
+ let a=j*P/12;box(2.38*cos(a),4.63+2.38*sin(a),-17.79,.66,.55,.72,edge,wall,a-P/2)}
  for(let j=-3;j<=3;j++)box(j*1.43,10.48,-18,.93,1.19,.88,edge,wall)
  for(let j=-2;j<=2;j++)box(j*1.63,7.89,-17.94,.39,1.83,.21,amber,lit)
  for(let s of [-1,1])for(let i=0;i<9;i++){
@@ -434,19 +441,19 @@ function nightWorld(id){
  let inside=id>=6
  if(inside)box(0,-.415,0,21,.8,24,0x82718d,road)
  if(!inside){
- box(0,.001,0,6.6,.062,37,id===1?0x776a94:0x605a81,road)
+
  for(let s of [-1,1])for(let i=0;i<17;i++){
- let z=19-i*2.35,x=s*(id===0||id===3?5.4+r()*5:12+r()*8)
+ let z=19-i*2.35+1.09*sin(i*7+s),x=s*(id===0||id===3?5.4+r()*5:12+r()*8)
  let h=7+r()*11,b=districts[id]
  let wx=b.x+b.c*x+b.s*z,wz=b.z-b.s*x+b.c*z
- if(!nearTrail(wx,wz,3.8))pine(x,z,h)}
+ if(!nearTrail(wx,wz,3.8)&&!closeLine(river,wx,wz,3.6))pine(x,z,h)}
  for(let i=0;i<289;i++){
  let x=(r()<.5?-1:1)*(3.51+r()*5),z=14-r()*28
  cyl(x,.192,z,.019,.082,.415,0x337048,solid,4)
  if(i%3===0)orb(x,.431,z,.141,.129,.143,i%2?0xef3356:gold)}
  if([1,4,5].includes(id)){
  for(let i=0;i<4;i++)for(let s of [-1,1]){
- let z=7-i*8.46;house(7.7*s+.73*sin(i*2),z,-s*P/2,(id===1?9:id===4?17:25)+i*2+(s+1)/2)
+ let z=7-i*8.46+s*1.18;house(8.13*s+.97*sin(i*2+id),z,-s*P/2,(id===1?9:id===4?17:25)+i*2+(s+1)/2)
  lantern(s*3.23,1.26,z)
  cyl(s*3.23,.548,z,.073,.102,1.1,wood)}
  }
@@ -458,6 +465,22 @@ function nightWorld(id){
  if(id===3)wizard()
  if(id===4)giant()
  if(inside)hall(id===7)
+ // Give the halls a roofline, an entrance and masonry shared with the castles.
+ if(inside){
+ for(let side of [-1,1]){
+ tower(side*9.54,0,11.02,1.46,12.58)
+ box(side*7,5.75,12.12,5.6,11.48,.78,slate,wall)
+ for(let y of [.62,7.44,11.2])box(side*7,y,12.61,5.72,.24,.43,edge,wall)
+ for(let j=0;j<5;j++){
+ let a=(j+.5)*P/10
+ box(side*4.52*cos(a),7.26+4.41*sin(a),12.38,1.47,.84,.97,edge,wall,side*(a-P/2))}
+ box(side*4.34,6.21,12.67,.43,12.4,.51,edge,wall)
+ box(side*5.31,14.05,1,11.69,.55,24.83,0x353461,tile,-side*.39)
+ for(let j=0;j<9;j++)box(side*(j+.5)*.57,12.36+(8-j)*.225,12.41,.63,1.33+(8-j)*.45,.74,slate,wall)
+ lantern(side*4.42,3.29,13.13)}
+ rosette(0,13.56,12.92,1.26)
+ }
+
  flush(root)
  const motes=[]
  for(let j=0;j<390;j++)motes.push(r()*28-14,r()*16,r()*36-18)
