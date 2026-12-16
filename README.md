@@ -8,7 +8,7 @@ Draai de camera rond de ridder om zijn gezicht onder de open helm te zien. Hij k
 
 Op je telefoon kun je met de joystick lopen en met een tweede vinger rondkijken. Duw de joystick helemaal naar buiten om te sprinten. Tik op Freecam om te vliegen en op Naar ridder om terug te keren. In de freecam regelen de rechterpijlen je hoogte. De pijlen bovenin wisselen van plek. Tik op de naam om het uitzicht te herstellen.
 
-Gebruik op de computer WASD, slepen en Shift. Met F wissel je van camera en met Q/E vlieg je omhoog of omlaag. Kies 1–9 voor de eerste negen startpunten, [ en ] voor alle 21 plekken, R om terug te keren en H om de bediening te verbergen.
+Gebruik op de computer WASD. Tik twee keer op W binnen 300 ms en houd de tweede W vast om te sprinten. Laat W los om te stoppen. Shift blijft ook werken. Met F wissel je van camera en met Q/E vlieg je omhoog of omlaag. Kies 1–9 voor de eerste negen startpunten, [ en ] voor alle 21 plekken, R om terug te keren en H om de bediening te verbergen.
 
 Open index.html in een WebGL-browser. Alle geometrie en texturen worden lokaal opgebouwd door vale.js, terrain.js, night.js en knight.js. Three.js r160 valt onder de MIT-licentie in LICENSE.txt.
 
@@ -50,7 +50,7 @@ Volg vanaf het kampvuur het pad naar het oosten om naar Zonnedal te klimmen. De 
 
 Druk op E voor een zwaai of twee keer binnen 280 ms voor een steek. Op je telefoon tik je één of twee keer op het zwaard. De oefenpoppen op de Maanbrug, bij het bospad en op de markt van Zonnedal veren terug bij een treffer. Dorpsbewoners krijgen geen schade.
 
-De camera volgt je looprichting. Sleep om zelf rond te kijken. In Freecam vlieg je met E omhoog en met Q omlaag.
+Houd A of D vast voor een doorlopende bocht. Met W erbij draai je ruimer. De camera draait geleidelijk achter de ridder en komt rustig tot stilstand. Sleep om zelf rond te kijken. In Freecam vlieg je met E omhoog en met Q omlaag.
 
 ## Battle · de Sterrenring
 

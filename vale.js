@@ -1632,7 +1632,24 @@ function valid(x,z){
  return Math.abs(x)<2.33&&z>-14.45
 }
 let heading=null,lastInput=0,manual=0
-function resetControl(){heading=null;manual=0;animateKnight.reset()}
+let lastW=-Infinity,doubleSprint=false,steering=false,yawVelocity=0,following=false,boom=null
+function resetControl(){
+ heading=null;manual=0;lastW=-Infinity;doubleSprint=steering=following=false
+ yawVelocity=0;boom=null;animateKnight.reset()
+}
+function shortestAngle(a){return Math.atan2(sin(a),cos(a))}
+function chase(dt,moving,run){
+ if(look!==null||manual>0){yawVelocity=0;following=false;return}
+ if(moving)following=true
+ if(!following)return
+ // Critically damped yaw spring, using the nearest equivalent angle at +/- pi.
+ let delta=shortestAngle(yaw-hero.rotation.y),omega=run?6.6:5.8
+ let decay=Math.exp(-omega*dt),b=yawVelocity+omega*delta
+ yaw+=(delta+b*dt)*decay-delta
+ yawVelocity=(yawVelocity-omega*b*dt)*decay
+ if(!moving&&Math.abs(delta)<.002&&Math.abs(yawVelocity)<.01){
+ yaw-=shortestAngle(yaw-hero.rotation.y);yawVelocity=0;following=false}
+}
 function go(i){
  resetControl()
  view=(i+views.length)%views.length
@@ -1656,8 +1673,14 @@ function hideUI(){document.body.classList.toggle('clean')}
 $('eye').onclick=hideUI
 function hit(){if(!free&&!battle.dead&&atlas.hidden)animateKnight.attack(performance.now())}
 $('strike').onpointerdown=e=>{e.preventDefault();e.stopPropagation();hit()}
-onkeydown=e=>{if(e.code==='KeyE'&&!e.repeat)hit();keys[e.code]=1;if(battle.active)return;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
-onkeyup=e=>keys[e.code]=0
+onkeydown=e=>{
+ if(e.code==='KeyW'&&!e.repeat&&!keys.KeyW&&!free&&!battle.dead&&!e.ctrlKey&&!e.metaKey){
+ let now=performance.now()
+ doubleSprint=now-lastW<=300
+ lastW=doubleSprint?-Infinity:now
+ }
+ if(e.code==='KeyE'&&!e.repeat)hit();keys[e.code]=1;if(battle.active)return;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.key==='h')hideUI();if(e.key==='r')go(view);if(e.code==='BracketRight')go(view+1);if(e.code==='BracketLeft')go(view-1);if(+e.key>=1&&+e.key<=9)go(+e.key-1)}
+onkeyup=e=>{keys[e.code]=0;if(e.code==='KeyW')doubleSprint=false}
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
 if(e.pointerId===look){manual=.55;heading=null;yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
@@ -1681,26 +1704,34 @@ if(free){
  cam.translateX(speed*xAxis);cam.translateZ(speed*zAxis)
  cam.position.y+=speed*(k('up')+k('KeyE')+k('Space')-k('KeyQ')-k('down'))
 }else{
- // Hold the movement reference steady while the chase camera catches up.
- // Otherwise holding a side direction turns the player in circles.
  let p=hero.position,input=Math.atan2(-xAxis,-zAxis)
  manual=Math.max(0,manual-dt)
- if(len<.04)heading=null
- else if(heading===null||look!==null||Math.abs(Math.atan2(sin(input-lastInput),cos(input-lastInput)))>.52)heading=yaw
+ const turn=k('KeyA')-k('KeyD'),moving=len>.04
+ let run=!!(doubleSprint||keys.ShiftLeft||keys.ShiftRight||k('up')||len>.91&&stick!==null)
+ // Keyboard steering continuously leads the camera. Preserve the tangent
+ // when the turn ends so holding W carries the knight out of the bend.
+ let direction
+ if(turn&&moving){
+ let lead=zAxis<0?.69:zAxis>0?1.79:1.23
+ direction=yaw+turn*lead
+ heading=null;steering=true
+ }else{
+ if(!moving)heading=null
+ else if(steering&&zAxis<0&&look===null)heading=hero.rotation.y-input
+ else if(heading===null||look!==null||Math.abs(shortestAngle(input-lastInput))>.52)heading=yaw
+ direction=(heading??yaw)+input
+ steering=false
+ }
  lastInput=input
- let direction=(heading??yaw)+input
- let u=-sin(direction)*Math.min(1,len),v=-cos(direction)*Math.min(1,len)
- let run=keys.ShiftLeft||k('up')||len>.91&&stick!==null
+ if(moving)hero.rotation.y+=shortestAngle(direction-hero.rotation.y)*(1-Math.exp(-(turn?9:14)*dt))
+ let travel=turn?hero.rotation.y:direction
+ let u=-sin(travel)*Math.min(1,len),v=-cos(travel)*Math.min(1,len)
  let step=dt*(run?6.6:3.35),oldX=p.x,oldZ=p.z
  if(valid(p.x+u*step,p.z))p.x+=u*step
  if(valid(p.x,p.z+v*step))p.z+=v*step
  p.y=battle.active?0:ground(p.x,p.z)
  let dist=Math.hypot(p.x-oldX,p.z-oldZ)
- if(len>.04){let delta=Math.atan2(-u,-v)-hero.rotation.y;hero.rotation.y+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-14*dt))}
- if(dist>.0001&&look===null&&!manual){
- let error=hero.rotation.y-yaw
- yaw+=Math.atan2(sin(error),cos(error))*(1-Math.exp(-dt*(run?6.6:4.9)))
- }
+ chase(dt,moving,run)
  running=run&&dist>.0001;phase=(phase+dist*(run?2.28:3.64))%tau;stride+=((dist>.0001?1:0)-stride)*(1-Math.exp(-15*dt))
  pitch=T.MathUtils.clamp(pitch,-.97,.45)
  let reach=cam.aspect<.8?4.65:5.2
@@ -1710,8 +1741,12 @@ if(free){
  else for(let j=1;j<=16;j++){let f=j/16
  if((p.z>146?obstructed(p.x+sin(yaw)*d*f,p.z+cos(yaw)*d*f):blocks.some(([x,z,r,s])=>s&&Math.abs(p.x+sin(yaw)*d*f-x)<r&&Math.abs(p.z+cos(yaw)*d*f-z)<s))||cz<-15&&Math.abs(cx)<4&&p.z+cos(yaw)*d*f<-15){
  d=Math.max(1,d*(j-1)/16);break}}
+ // Snap inward to clear obstacles, ease back out when the view clears.
+ boom=boom===null||d<boom?d:boom+(d-boom)*(1-Math.exp(-5*dt))
+ d=boom
  let target=battle.active?1.95:cam.aspect<.8?2.56:2.08
- if(d<reach*.64){height=Math.max(3.55,height);target=1.31}
+ let close=1-T.MathUtils.smoothstep(d,reach*.48,reach*.8)
+ height+=close*Math.max(0,3.55-height);target+=(1.31-target)*close
  let cxFinal=p.x+sin(yaw)*d,czFinal=p.z+cos(yaw)*d
  if(!battle.active)height=Math.max(height,elevation(cxFinal,czFinal)-p.y+.56)
  cam.position.set(cxFinal,p.y+height,czFinal)
