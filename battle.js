@@ -9,9 +9,8 @@ function createBattle(){
  ['Nachtraaf',56,2,5,.88,12,2,0xec6fff],
  ['Gifzwam',64,1.52,6,1.07,7,3.2,0x92ff57],
  ['Vorstkoning',80,1.75,7,1.14,11,2.7,0x808fff]]
- let saved=null,hp=100,wave=0,kills=0,money=0,wait=0,immune=0,toast=0,bag=[],foes=[],built=false,canSave=true
- const keyName='vespervale.dragonbreaths',stat=$('purse'),panel=$('defeat')
- try{let n=Number(localStorage.getItem(keyName));if(Number.isSafeInteger(n)&&n>=0)money=n}catch{canSave=false}
+ let saved=null,hp=100,wave=0,kills=0,strength=0,wait=0,immune=0,toast=0,bag=[],foes=[],built=false
+ const stat=$('purse'),panel=$('defeat')
  const pool=[],shots=[],fires=[]
  function ring(parent,r,width,c,y=.03,alpha=1){
  let mesh=new T.Mesh(new T.RingGeometry(r-width,r,96),new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthWrite:false,side:T.DoubleSide}))
@@ -134,10 +133,11 @@ function createBattle(){
  function hud(){
  $('life').style.width=hp+'%';$('hp').textContent=hp+' / 100 HP'
  $('wave').textContent='Golf '+wave+'  ·  '+kills+' kills'
- stat.textContent=money+' Dragonbreaths'+(canSave?'':' · sessie')
+ stat.textContent=shop.balance;shop.display(hp,strength)
  }
  function notice(msg){$('reward').textContent=msg;toast=1.35}
  function clear(){
+ bolts.clear()
  for(let o of pool){o.root.visible=o.warn.visible=o.zone.visible=false;o.label.hidden=true}
  for(let s of shots)s.ball.visible=false
  foes=[];wait=0
@@ -162,7 +162,7 @@ function createBattle(){
  hud()
  }
  function restart(){
- resetControl();hp=100;kills=wave=0;bag=[];immune=0;toast=0
+ strength=0;resetControl();hp=100;kills=wave=0;bag=[];immune=0;toast=0
  panel.hidden=true;player.set(0,0,6);yaw=hero.rotation.y=0;pitch=-.12
  $('reward').textContent='';spawn()
  }
@@ -173,7 +173,7 @@ function createBattle(){
  saved={p:player.clone(),angle:hero.rotation.y,yaw,pitch,free,camera:cam.position.clone()}
  free=false;world.add(hero);restart()
  }else{
- clear();resetControl();scene.add(hero);player.copy(saved.p);hero.rotation.y=saved.angle
+ strength=0;clear();resetControl();scene.add(hero);player.copy(saved.p);hero.rotation.y=saved.angle
  yaw=saved.yaw;pitch=saved.pitch;free=saved.free;cam.position.copy(saved.camera)
  saved=null;panel.hidden=true}
  keys={};dx=dz=0;stick=look=null;knob.style.transform='';stride=0;running=false
@@ -189,20 +189,30 @@ function createBattle(){
  panel.hidden=false;$('score').textContent='Golf '+wave+' · '+kills+' kills · +'+(kills*5)+' Dragonbreaths'
  resetControl()}
  }
+ function drink(i){
+ if(!saved||!hp||shop.open||(!i&&hp>=100)||(i&&strength>0)||!shop.consume(i))return
+ if(i){strength=20;notice('Dubbele schade · 20 s')}
+ else{notice('+'+Math.min(40,100-hp)+' HP');hp=Math.min(100,hp+40)}
+ hud()
+ }
+ function damage(o,n){
+ if(!hp||!o.hp||!foes.includes(o))return false
+ o.hp=Math.max(0,o.hp-n);o.flashTime=.23
+ if(o.hp)return false
+ o.mode='dead';o.death=.48;o.warn.visible=o.zone.visible=false;o.label.hidden=true
+ kills++;shop.earn();hud();notice('+5 Dragonbreaths')
+ return true
+ }
  function strike(stab){
  if(!hp)return false
- let hit=false,reward=0
+ let hit=false,reward=0,spear=shop.weapon===1
  for(let o of foes){
  if(o.hp<=0)continue
  let x=o.p.x-player.x,z=o.p.z-player.z,d=Math.hypot(x,z)
  let front=-(sin(hero.rotation.y)*x+cos(hero.rotation.y)*z)
- if(d>(stab?2.77:2.24)||front<d*(stab?.81:.27))continue
- o.hp=Math.max(0,o.hp-(stab?34:22));o.flashTime=.23;hit=true
- if(o.hp===0){
- o.mode='dead';o.death=.48;o.warn.visible=o.zone.visible=false;o.label.hidden=true
- kills++;money+=5
- try{localStorage.setItem(keyName,String(money))}catch{canSave=false}
- reward+=5;hud()}
+ if(d>(spear?(stab?3.9:3.18):(stab?2.77:2.24))||front<d*(stab?.81:.27))continue
+ if(damage(o,(spear?(stab?46:32):(stab?34:22))*(strength>0?2:1)))reward+=5
+ hit=true
  if(stab)break}
  if(reward)notice('+'+reward+' Dragonbreaths')
  return hit
@@ -284,6 +294,7 @@ function createBattle(){
  cam.updateMatrixWorld()
  for(let [i,m] of fires.entries())m.material.opacity=.67+.17*sin(t*9+i*3)
  if(!hp)return
+ if(strength>0){strength=Math.max(0,strength-dt);shop.display(hp,strength)}
  immune=Math.max(0,immune-dt)
  $('hurt').style.opacity=Math.max(0,immune*2-.25)
  if((toast-=dt)<=0)$('reward').textContent=''
@@ -299,5 +310,6 @@ function createBattle(){
  wait-=dt
  if(wait<=0){hp=Math.min(100,hp+15);spawn();notice('Golf '+wave)}
  }}
- return {world,tick,strike,get active(){return !!saved},get dead(){return !!saved&&!hp}}
+ return {world,tick,strike,damage,drink,refresh:hud,living:()=>foes.filter(o=>o.hp),get multiplier(){return strength>0?2:1},get active(){return !!saved},get dead(){return !!saved&&!hp}}
 }
+

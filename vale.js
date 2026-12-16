@@ -1651,6 +1651,7 @@ function chase(dt,moving,run){
  yaw-=shortestAngle(yaw-hero.rotation.y);yawVelocity=0;following=false}
 }
 function go(i){
+ bolts.clear()
  resetControl()
  view=(i+views.length)%views.length
  let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
@@ -1664,6 +1665,7 @@ function toggle(){
  $('mode').textContent=free?'♞  Naar ridder':'✧  Freecam'
  if(free)returnPoint=view;else{if(returnPoint!==view)go(view);else{pitch=.055;yaw=hero.rotation.y}}
 }
+const bolts=createBolts()
 $('mode').onclick=toggle
 go(Math.abs(parseInt(location.hash.slice(1),10)||0))
 
@@ -1671,9 +1673,12 @@ $('prev').onclick=()=>go(view-1);$('next').onclick=()=>go(view+1);$('name').oncl
 let keys={},dx=0,dz=0,look=null,stick=null,lx,ly
 function hideUI(){document.body.classList.toggle('clean')}
 $('eye').onclick=hideUI
-function hit(){if(!free&&!battle.dead&&atlas.hidden)animateKnight.attack(performance.now())}
+function hit(){if(!shop.open&&!free&&!battle.dead&&atlas.hidden)animateKnight.attack(performance.now())}
 $('strike').onpointerdown=e=>{e.preventDefault();e.stopPropagation();hit()}
 onkeydown=e=>{
+ if(e.code==='KeyB'&&!e.repeat){shop.toggle();return}
+ if(shop.open)return
+ if(!e.repeat&&battle.active&&(e.code==='KeyZ'||e.code==='KeyX')){battle.drink(e.code==='KeyZ'?0:1);return}
  if(e.code==='KeyW'&&!e.repeat&&!keys.KeyW&&!free&&!battle.dead&&!e.ctrlKey&&!e.metaKey){
  let now=performance.now()
  doubleSprint=now-lastW<=300
@@ -1684,14 +1689,16 @@ onkeyup=e=>{keys[e.code]=0;if(e.code==='KeyW')doubleSprint=false}
 let pad=$('pad'),knob=pad.firstChild
 function move(e){if(e.pointerId===stick){let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(36,Math.hypot(x,y));dx=x/d;dz=y/d;knob.style.transform='translate('+dx*33+'px,'+dz*33+'px)'}
 if(e.pointerId===look){manual=.55;heading=null;yaw-=(e.clientX-lx)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-ly)*.005,-1.55,1.55);lx=e.clientX;ly=e.clientY}}
-onpointerdown=e=>{let el=e.target;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#hud,#battle,#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
+onpointerdown=e=>{let el=e.target;if(shop.open||el.closest("#shop,#store,#vials"))return;if(document.body.classList.contains("clean")){hideUI();return}if(el.closest("#hud,#battle,#music,#eye,#map,#atlas"))return;if(pad.contains(el)){stick=e.pointerId;move(e)}else if(el===renderer.domElement){look=e.pointerId;lx=e.clientX;ly=e.clientY}else if(el.id==='up'||el.id==='down')keys[el.id]=1;el.setPointerCapture(e.pointerId)}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dz=0;knob.style.transform=''}if(e.pointerId===look)look=null;if(e.target.id)keys[e.target.id]=0}
 onblur=()=>{resetControl();keys={};dx=dz=0;stick=look=null;knob.style.transform=''}
-const battle=createBattle()
+const battle=createBattle(),shop=createShop()
 let clock=new T.Clock,t=0
 function draw(){
 let elapsed=clock.getDelta(),dt=Math.min(.07,elapsed);
+if(shop.open){requestAnimationFrame(draw);return}
+if(!battle.dead)bolts.tick(dt)
 if(t>3&&elapsed<.5){
 slowFrames=Math.max(0,slowFrames+(elapsed>.044?1:-1))
 if(slowFrames>36&&quality>1){quality=quality>1.3?1.19:.96;slowFrames=0;resize()}}t+=dt

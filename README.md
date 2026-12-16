@@ -66,3 +66,17 @@ Tik op Battle voor een gevecht met 100 HP. Beweeg met WASD of de joystick. E of 
 | Vorstkoning | 80 | Drie ijsbollen tegelijk |
 
 Na twee verslagen wezens krijg je maximaal 15 HP terug. Na twee seconden volgt een nieuw duo. De eerste drie golven laten alle zes wezens zien. Daarna wisselt de volgorde. Elke kill levert 5 Dragonbreaths op. Je saldo blijft lokaal bewaard in dezelfde browser zolang de sitegegevens beschikbaar blijven. Verlaat brengt je terug naar je plek in de vallei.
+
+## De Sterrensmid
+
+Open de shop met B of de Shop-knop. Tijdens het winkelen pauzeert de arena. Gekochte wapens blijven beschikbaar en je wisselt gratis. E of de aanvalsknop gebruikt je gekozen wapen. Voor de boog en staf kiest de game het dichtstbijzijnde wezen voor de ridder.
+
+| Aankoop | Dragonbreaths | Effect in Battle |
+| --- | ---: | --- |
+| Maanspeer | 30 | 32 schade, dubbel E voor 46 |
+| Pijl en boog | 60 | 28 schade, onbeperkt pijlen |
+| Drakenstaf | 180 | 55 schade en 30 op een tweede wezen |
+| Healing potion | 10 | Z of rood flesje voor maximaal 40 HP erbij |
+| Strength potion | 15 | X of goudkleurig flesje voor 20 seconden dubbele schade |
+
+Drankjes zijn eenmalig. Je saldo uit de vorige versie wordt in dezelfde browser overgenomen. Het saldo, je wapens, je keuze en de voorraad drankjes worden samen lokaal bewaard.
