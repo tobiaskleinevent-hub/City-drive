@@ -159,9 +159,11 @@ if(mixNight>0.){
 gl_FragColor=vec4(pow(max(vec3(.0),c),vec3(2.2)),1.);}`}))
 scene.add(sky)
 // Batch static geometry with independent texture scales and vertex colours.
+let elevation=()=>0,anchorHeight=null
 const batches=new Map,solid='lit',lit='light',cube=new T.BoxGeometry,smallOrb=new T.SphereGeometry(1,6,4),ballGeo=new T.SphereGeometry(1,12,9),shapes={}
 function part(geo,x,y,z,w,h,d,c,mat=solid,u=1,v=1,rx=0,ry=0,rz=0){
-let b=batches.get(mat);if(!b){b={p:[],n:[],c:[],uv:[],i:[]};batches.set(mat,b)}
+let b=batches.get(mat);if(!b){b={offsets:[],p:[],n:[],c:[],uv:[],i:[]};batches.set(mat,b)}
+b.offsets.push(b.p.length,anchorHeight??elevation(x,z))
 let q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),a=geo.attributes,k=b.p.length/3,color=new C(c),vec=new V
 for(let i=0;i<a.position.count;i++){vec.fromBufferAttribute(a.position,i);vec.set(vec.x*w,vec.y*h,vec.z*d).applyQuaternion(q);b.p.push(x+vec.x,y+vec.y,z+vec.z);vec.fromBufferAttribute(a.normal,i);vec.set(vec.x/w,vec.y/h,vec.z/d).normalize().applyQuaternion(q);b.n.push(vec.x,vec.y,vec.z);b.c.push(color.r,color.g,color.b);if(geo===cube){
 let side=Math.abs(a.normal.getX(i)),top=Math.abs(a.normal.getY(i))
@@ -244,6 +246,7 @@ function route(nodes,spacing=1.1){
  return spline.getSpacedPoints(Math.ceil(spline.getLength()/spacing))
 }
 const river=route([[-25,22],[-20,34],[-21,44],[-17,57],[-7,73],[2,84],[14,87],[31,88],[39,99],[34,113],[24,116],[14,116],[2,119],[-1,129],[14,137],[33,143],[39,161],[31,180],[15,208],[30,214],[47,239],[36,254],[16,261],[10,280],[-8,302],[-19,334],[-13,356],[6,376],[24,396]],.78)
+elevation=makeRelief(river)
 const northRoads=[
  [[0,24],[0,32],[3.6,38],[5,44],[1,49],[3,58],[11,66],[14,75],[14,81]],
  [[-16,44],[-8,44],[-4,46],[1,49]],
@@ -261,8 +264,11 @@ function closeLine(row,x,z,width){
 function keepClear(x,z){
  return closeLine(river,x,z,3.8)||northLines.some(line=>closeLine(line,x,z,2.38))}
 
-const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){if(z>20&&z<146&&keepClear(x,z))return;blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
-for(let j=0;j<5;j++){let w=h*(.206-j*.032),Y=y+h*(.37+j*.133)
+const blocks=[[0,42,1.3],[-40,57,1.8],[-48,57,1.8]],residents=[];function pine(x,z,h,y=0){
+ anchorHeight=elevation(x,z);plantPine(x,z,h,y);anchorHeight=null}
+function plantPine(x,z,h,y){if(z>20&&z<146&&keepClear(x,z))return;blocks.push([x,z,.44+h*.039]);cyl(x,y+h*.32,z,.1,h*.041,h*.64,wood,rough,7)
+let verge=z>20&&z<146&&northLines.some(line=>closeLine(line,x,z,4.6))
+for(let j=0;j<5;j++){let w=h*(.206-j*.032)*(verge?.73:1),Y=y+h*(.37+j*.133)
 for(let m=0;m<8;m++){
  let a=m*P/4+j*2.6,X=x+sin(a)*w*.67,Z=z+cos(a)*w*.67
  part(shapes.branch??=new T.CylinderGeometry(.02,1,1,4),X,Y-.104*h,Z,w*.314,h*.207,w*.333,[0x296352,0x154849,0x28555a][(j+m)%3],solid,1,1,-.81,a,0)}
@@ -379,7 +385,7 @@ let sigil=glow(-2,5.25,39,2.7,0xffca64,1,rune)
 for(let j=0;j<3;j++)glow(-3+j*.77,4.18+j*.23,40,.72,gold,1,rune)
 // Village
 island(46,0,46,22)
-box(44,.015,46,7,.13,35,0xb4a193,road);box(32,.01,44,21,.11,4,0xb4a193,road)
+box(44,.015,46,7,.13,35,0xb4a193,road);pave([[[21.5,42],[42.5,42]],[[21.5,46],[42.5,46]]],.065,0xb4a193,road)
 // Stable addresses keep every cottage the same regardless of exploration order.
 // Half-width, eave height, gable rise, ridge offset, roof tint, frontage.
 const homes=[
@@ -440,6 +446,8 @@ function updateSmoke(t){
  }}
 
 function house(x,z,a,id){
+ anchorHeight=elevation(x,z);buildHouse(x,z,a,id);anchorHeight=null}
+function buildHouse(x,z,a,id){
  const [w,H,rise,lean,tint,style]=homes[id],zone=id<9?0:id<17?1:id<25?2:3
  const roofColor=[[0x308e90,0xac4932,0x535f93,0x52855a],[0x48467c,0x643978,0x373772,0x30557f],[0x565486,0x4d6176,0x83484c,0x544157],[0x9d462d,0x83403f,0xb05a31,0x713553]][zone][tint]
  const plaster=[[0xffdda1,0xffc28e,0xffebc3],[0xd6bdd9,0xc0adcc,0xedc4a4],[0xc1bdd0,0x9295ad,0xe3cdab],[0xffdba4,0xffc196,0xfdeabe]][zone][id%3]
@@ -702,7 +710,7 @@ function sunshine(t,dt){
  let near=Math.hypot(target.x-44,target.z-43)<24
  localTime=near?localTime+dt:0
  wake+=((near?1:0)-wake)*(1-Math.exp(-dt*3.6))
- sol.position.y=18.15+.32*sin(t*.71)
+ sol.position.y=23.15+.32*sin(t*.71)
  sol.rotation.z=.024*sin(t*.48)
  corona.rotation.z=.057*t
  corona.scale.setScalar(1+.021*sin(t*1.65))
@@ -831,6 +839,11 @@ let sh=new T.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.47,.78,1.17,.23);sh.lin
 let wing=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x100b23,side:T.DoubleSide}));wing.scale.x=s;bat.add(wing);wing.name="wing"}}
 
 function flush(target){for(let [m,b] of batches){let g=new T.BufferGeometry()
+if(target===scene||target.name==='valley'){
+ for(let j=0;j<b.offsets.length;j+=2){
+ let h=b.offsets[j+1],end=b.offsets[j+2]??b.p.length
+ if(h)for(let k=b.offsets[j]+1;k<end;k+=3)b.p[k]+=h
+ }}
 for(let [k,v] of Object.entries({position:b.p,normal:b.n,color:b.c,uv:b.uv}))g.setAttribute(k,new T.Float32BufferAttribute(v,k==='uv'?2:3))
 g.setIndex(b.i);let map=m.isTexture?m:null
 let material=m===lit?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshPhongMaterial({vertexColors:true,map,bumpMap:map?.userData.enamel?null:map,bumpScale:m===patina?.067:m===rough?.086:.26,shininess:m===solid?38:14,specular:m===road?0x998ccd:m===solid?0x695986:0x292340})
@@ -1037,7 +1050,7 @@ function life(t){
  if(trip){
  let f=(trip.offset+1.86*t/trip.length)%2,u=1-Math.abs(1-f)
  let pos=trip.track.getPointAt(u),dir=trip.track.getTangentAt(u)
- root.position.set(pos.x,.085,pos.z)
+ root.position.set(pos.x,ground(pos.x,pos.z)+.012,pos.z)
  root.rotation.y=Math.atan2(dir.x,dir.z)+(f>1?P:0)
  }
  root.visible=root.position.distanceToSquared(cam.position)<56**2
@@ -1053,6 +1066,7 @@ function life(t){
  ladle.scale.y=ladle.position.distanceTo(end)/1.12
  }else{
  if(!trip){root.position.set(x+rx*sin(a),.074,z+rz*cos(a))
+ root.position.y=ground(root.position.x,root.position.z)+.012
  root.rotation.y=Math.atan2(rx*cos(a),-rz*sin(a))}
  trunk.position.y=.065*Math.abs(sin(step))
  for(let i=0;i<2;i++){feet[i].rotation.x=(i?1:-1)*.52*sin(step);hands[i].rotation.x=-feet[i].rotation.x*.8-.14}
@@ -1166,7 +1180,7 @@ for(let j=0;j<3;j++){let a=tau*j/3
 flush(prop)
 function fly(t){
  let a=t*.152
- ferry.position.set(79+3.8*cos(a),8.8+.72*sin(2*a),46+4.3*sin(a))
+ ferry.position.set(79+3.8*cos(a),13.8+.72*sin(2*a),46+4.3*sin(a))
  ferry.rotation.set(.039*sin(t),-1.23+.46*sin(a),.04*cos(t*.81),'YXZ')
  prop.rotation.x=t*5.6}
 for(let i=0;i<16;i++){
@@ -1201,21 +1215,9 @@ const districts=[[-5,196,P],[-33,264,P],[-48,357,P],[8,325,P],[60,222,-P/2],[79,
  starts.push([x+s*8,z+c*8])
  return {x,z,a,s,c,id}
 })
-function strip(rows,y,color,texture){
- let g=new T.BufferGeometry(),pos=[],uv=[],indices=[]
- for(let i=0;i<rows.length;i++){
- for(let [x,z] of rows[i]){pos.push(x,y,z);uv.push(x/4,z/4)}
- let j=2*i
- if(i)indices.push(j-2,j,j-1,j-1,j,j+1)}
- g.setIndex(indices);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
- part(g,0,0,0,1,1,1,color,texture)
-}
-strip(coast.map(([z,l,h])=>[[l,z],[h,z]]),-.018,0x345843,rough)
+land.name='valley'
+buildHills()
 const rim=coast.map(([z,l])=>[l,z]).concat(coast.map(([z,l,h])=>[h,z]).reverse())
-rim.forEach(([x,z],i)=>{
- let [u,v]=rim[(i+1)%rim.length]
- box((x+u)/2,-13.02,(z+v)/2,.6,26,Math.hypot(u-x,v-z)+.35,0x574573,rough,0,Math.atan2(u-x,v-z))
-})
 box(14,-27,270,440,2,440,0xada7ef,lit)
 for(let j=0;j<52;j++){
  let a=j*tau/52
@@ -1269,7 +1271,7 @@ function trail(width,...nodes){
  return [-1,1].map(side=>{
  let w=side*(width+.14*sin(i*.44)+.12*r())
  return [p.x+w*tangent.z,p.z-w*tangent.x]})})
- strip(rows,.006+trails.length*.00063,width>2?0x877494:0x95819a,road)
+ pave(rows,.006+trails.length*.00063,width>2?0x877494:0x95819a,road)
  if(trails.length>12&&trails.length<=20)return
  for(let i=6;i<rows.length-4;i+=12){
  let [x,z]=rows[i][i%5<2?0:1]
@@ -1477,9 +1479,16 @@ function obstructed(x,z){
  }
  return false
 }
+// Detached lights, shadow decals and smoke sources in the daytime map.
+for(let o of scene.children){
+ if(o.isSprite||o.isPointLight||o===sails||o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.material.map===halo)
+ o.position.y+=elevation(o.position.x,o.position.z)
+}
+for(let f of chimneys)f.y+=elevation(f.x,f.z)
 const atlas=$('atlas'),ctx=atlas.getContext('2d')
 function toggleMap(){atlas.hidden=!atlas.hidden;$('map').setAttribute('aria-expanded',String(!atlas.hidden))}
 $('map').onclick=atlas.onclick=toggleMap
+let baseAtlas
 function drawMap(p){
  if(atlas.hidden)return
  const g=ctx
@@ -1492,6 +1501,9 @@ function drawMap(p){
  function path(x,z,u,v,w=3){g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.strokeStyle='#c9a477';g.lineWidth=w;g.stroke()}
  function label(x,z,text,size=12){
  g.font=size+'px Georgia';g.textAlign='center';g.fillStyle='#ffedbd';g.lineWidth=3.5;g.strokeStyle='#15132d';g.strokeText(text,x,z);g.fillText(text,x,z)}
+ if(baseAtlas){
+ g.save();g.resetTransform();g.drawImage(baseAtlas,0,0);g.restore()
+ }else{
  label(14,-43,'✧   V E S P E R V A L E   ✧',14)
  disk(0,-24,14,'#234052')
  path(0,-24,0,24)
@@ -1499,6 +1511,13 @@ function drawMap(p){
  g.beginPath()
  for(let [x,z] of rim)g.lineTo(x,z)
  g.closePath();g.fillStyle='#234052';g.fill();g.strokeStyle='#a58c77';g.stroke()
+ g.save();g.clip()
+ for(let z=18;z<=400;z+=2)for(let x=-96;x<122;x+=2){
+ let h=elevation(x,z)
+ if(h<1)continue
+ g.fillStyle='rgba(190,170,114,'+Math.min(.57,Math.floor(h/2)*.083)+')'
+ g.fillRect(x,z,2,2)}
+ g.restore()
  g.beginPath();for(let p of river)g.lineTo(p.x,p.z)
  g.lineWidth=5;g.strokeStyle='#529bc6';g.stroke()
  disk(14,116,7,'#4797ca')
@@ -1514,6 +1533,10 @@ function drawMap(p){
  disk(21,226,4,'#9891ff')
  for(let [x,z,name] of [[0,-18,'Maanbrug'],[-62,36,'Stermolen'],[0,60,'Sintelwoud'],[63,36,'Zonnedal'],[55,111,'Leliemeer'],[-12,227,'Sterplein']])label(x,z,name)
  label(14,428,'▲  Jij   ·   Tik om te sluiten',11)
+ baseAtlas=document.createElement('canvas')
+ baseAtlas.width=atlas.width;baseAtlas.height=atlas.height
+ baseAtlas.getContext('2d').drawImage(atlas,0,0)
+ }
  g.translate(p.x,p.z);g.rotate(-yaw)
  g.fillStyle='#88fffa';g.strokeStyle='#081024';g.lineWidth=1.5
  g.beginPath();g.moveTo(0,-10);g.lineTo(6,7);g.lineTo(0,4);g.lineTo(-6,7);g.closePath();g.fill();g.stroke()
@@ -1527,7 +1550,7 @@ function landscape(p){
  let distance=Math.hypot(p.x-b.x,p.z-b.z)
  if(distance<best){best=distance;nearest=b}
  if(!b.world&&(distance<142||free&&distance<226)){
- b.world=nightWorld(b.id);b.world.root.position.set(b.x,0,b.z);b.world.root.rotation.y=b.a
+ b.world=nightWorld(b.id);b.world.root.position.set(b.x,elevation(b.x,b.z),b.z);b.world.root.rotation.y=b.a
  }
  if(b.world){
  b.world.root.visible=distance<(free?227:143)
@@ -1556,7 +1579,8 @@ function landscape(p){
 }
 const moonKey=new C(0xa6b5ff),nightFog=new C(0x47368e)
 let view=0,yaw=0,pitch=0,free=false,phase=0,stride=0
-function ground(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .063;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
+function ground(x,z){return elevation(x,z)+surface(x,z)}
+function surface(x,z){if(z>=124.75&&z<150.3&&Math.abs(x-14)<2.51)return .093;if(z>=146)return .063;if(x>55.8&&x<65.4&&Math.abs(z-46)<2.9)return .116;return z>=79.7&&z<94&&Math.abs(x-14)<2.6?.101:z<24&&Math.abs(x)<3?floor(z)+.014:x<-15&&x>-27&&Math.abs(z-44)<2?.118:x>21?.09:.046}
 function valid(x,z){
  if(z>=24&&z<146){
  if(!inland(x,z,1)||hits(grove,x,z))return false
@@ -1570,7 +1594,7 @@ function go(i){
  view=(i+views.length)%views.length
  let [n,x,y,z,p,a]=views[view];$('name').textContent='✧  '+n+'  ✧'
  yaw=a;pitch=p
- if(free)cam.position.set(x,y,z)
+ if(free)cam.position.set(x,y+elevation(x,z),z)
  else{let [u,v]=starts[view];hero.position.set(u,ground(u,v),v);hero.rotation.y=a;pitch=[.187,-.034,.06,.265,.025,.146,.1,.041,-.196,.154,.315,.374,...angles,.121][view]}
 }
 function toggle(){
@@ -1626,8 +1650,10 @@ if(free){
  d=Math.max(1,d*(j-1)/16);break}}
  let target=cam.aspect<.8?2.56:2.08
  if(d<reach*.64){height=Math.max(3.55,height);target=1.31}
- cam.position.set(p.x+sin(yaw)*d,p.y+height,p.z+cos(yaw)*d)
- cam.rotation.set(Math.atan2(target-p.y*.01-height,d),yaw,0,'YXZ')
+ let cxFinal=p.x+sin(yaw)*d,czFinal=p.z+cos(yaw)*d
+ height=Math.max(height,elevation(cxFinal,czFinal)-p.y+.56)
+ cam.position.set(cxFinal,p.y+height,czFinal)
+ cam.rotation.set(Math.atan2(target-height,d),yaw,0,'YXZ')
 }
 let blend=landscape(free?cam.position:hero.position)
 if(free)stride*=Math.exp(-dt*12)

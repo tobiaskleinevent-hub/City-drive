@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=knight12)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=hills13)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -10,7 +10,7 @@ Op je telefoon kun je met de joystick lopen en met een tweede vinger rondkijken.
 
 Gebruik op de computer WASD, slepen en Shift. Met F wissel je van camera en met Q/E vlieg je omhoog of omlaag. Kies 1–9 voor de eerste negen startpunten, [ en ] voor alle 21 plekken, R om terug te keren en H om de bediening te verbergen.
 
-Open index.html in een WebGL-browser. Alle geometrie en texturen worden lokaal opgebouwd door vale.js, night.js en knight.js. Three.js r160 valt onder de MIT-licentie in LICENSE.txt.
+Open index.html in een WebGL-browser. Alle geometrie en texturen worden lokaal opgebouwd door vale.js, terrain.js, night.js en knight.js. Three.js r160 valt onder de MIT-licentie in LICENSE.txt.
 
 De Lampionbrug leidt naar de Soepketel, het Leliemeer en de Sterrenwacht. Tik op ♫ om de originele compositie Nachtgetij aan te zetten. Met + kies je een lokaal muziekbestand dat in je eigen browser blijft. Herlaad om terug te keren naar Nachtgetij.
 
@@ -30,7 +30,7 @@ De rivier stroomt onder de houten brug bij de molen door, langs de Lampionbrug e
 
 ## Eén wereld
 
-Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=knight12#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=hills13#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
 
 Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.
 
@@ -41,3 +41,7 @@ De 39 woningen hebben een eigen gevel, dakprofiel en uithangbord. Verken de dorp
 ## Wezens van de nacht
 
 Kijk met Freecam naar de spiraalogen boven het kasteel, de blauw oplichtende aders van de Waker en de kroon van de goblinkoning. De ogen volgen je beweging of draaien in spiralen. Bij het kampvuur hebben de magiër en zijn gezelschap nieuwe gezichtsdetails en accessoires.
+
+## Hoogteverschillen
+
+Volg vanaf het kampvuur het pad naar het oosten om naar Zonnedal te klimmen. De rivier ligt op nul meter, de markt op vijf meter en Kaarsenhof op veertien meter. Lichtere tinten op de wereldkaart geven hoger terrein aan.

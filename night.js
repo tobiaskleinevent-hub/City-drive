@@ -446,11 +446,12 @@ function nightWorld(id){
  let z=19-i*2.35+1.09*sin(i*7+s),x=s*(id===0||id===3?5.4+r()*5:12+r()*8)
  let h=7+r()*11,b=districts[id]
  let wx=b.x+b.c*x+b.s*z,wz=b.z-b.s*x+b.c*z
- if(!nearTrail(wx,wz,3.8)&&!closeLine(river,wx,wz,3.6))pine(x,z,h)}
+ if(!nearTrail(wx,wz,3.8)&&!closeLine(river,wx,wz,3.6))pine(x,z,h,elevation(wx,wz)-elevation(b.x,b.z))}
  for(let i=0;i<289;i++){
- let x=(r()<.5?-1:1)*(3.51+r()*5),z=14-r()*28
- cyl(x,.192,z,.019,.082,.415,0x337048,solid,4)
- if(i%3===0)orb(x,.431,z,.141,.129,.143,i%2?0xef3356:gold)}
+ let x=(r()<.5?-1:1)*(3.51+r()*5),z=14-r()*28,district=districts[id]
+ let y=elevation(district.x+district.c*x+district.s*z,district.z+district.c*z-district.s*x)-elevation(district.x,district.z)
+ cyl(x,y+.192,z,.019,.082,.415,0x337048,solid,4)
+ if(i%3===0)orb(x,y+.431,z,.141,.129,.143,i%2?0xef3356:gold)}
  if([1,4,5].includes(id)){
  for(let i=0;i<4;i++)for(let s of [-1,1]){
  let z=7-i*8.46+s*1.18;house(8.13*s+.97*sin(i*2+id),z,-s*P/2,(id===1?9:id===4?17:25)+i*2+(s+1)/2)
