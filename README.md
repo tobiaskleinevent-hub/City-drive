@@ -81,10 +81,14 @@ Open de shop met B of de Shop-knop. Tijdens het winkelen pauzeert de arena. Geko
 
 Drankjes zijn eenmalig. Je saldo uit de vorige versie wordt in dezelfde browser overgenomen. Het saldo, je wapens, je keuze en de voorraad drankjes worden samen lokaal bewaard.
 
-## Multiplayer voor twee spelers (bèta)
+## LAN voor twee laptops · v19
 
-Open Multiplayer in de vallei en kies Kamer maken. Deel de acht tekens privé met één vriend. De gast vult ze in en kiest Meedoen. Houd beide tabbladen actief. Onder Duo kun je elkaar terugvinden of de verbinding sluiten. Als de host weggaat, eindigt de sessie en kun je solo verder.
+Open dezelfde versie van het spel op beide laptops. Het spel gebruikt voor multiplayer alleen een directe WebRTC-verbinding zonder kamerdienst, STUN-server of relay. De korte kamercodes uit versie 18 werken daardoor niet meer.
+
+1. De host kiest Multiplayer → LAN starten en deelt de uitnodiging privé als tekst of bestand.
+2. De tweede speler kiest Multiplayer → LAN meedoen, plakt de code en kiest Antwoord maken, of opent het bestand.
+3. De tweede speler deelt de nieuwe antwoordcode of het bestand met de host. De host gebruikt Antwoord gebruiken of opent het antwoordbestand. Houd beide spellen open en rond de uitwisseling binnen vier minuten af.
 
 De host start Battle, kiest Opnieuw en verlaat de arena voor allebei. Jullie delen 100 HP, golven en het effect van drankjes. Elke speler verdient 5 Dragonbreaths per verslagen wezen. Je eigen wapens, voorraad en saldo blijven op je eigen apparaat. Winkelen pauzeert het spel voor het duo.
 
-Voor korte codes gebruikt het spel de gratis openbare PeerJS Cloud. PeerJS 1.5.5 wordt lokaal meegeleverd onder de MIT-licentie in peerjs.LICENSE.txt. Werkt de kamerdienst niet, kies dan Direct verbinden. De host maakt een uitnodiging, de gast plakt die via Uitnodiging ontvangen en stuurt een antwoordcode terug. De host plakt het antwoord en kiest Code gebruiken. Deze optie gebruikt WebRTC met STUN zonder relay. Sommige netwerken blokkeren dit. Deel de codes alleen met iemand die je vertrouwt, omdat WebRTC netwerkadressen kan tonen. Er is geen betaalde server geconfigureerd.
+De browser probeert twee keer lokale adressen te verzamelen. Bij een korte uitval wacht het spel maximaal twaalf seconden op herstel. Bij definitieve uitval maak je een nieuwe uitnodiging. Deel codes alleen met iemand die je vertrouwt. Ze kunnen lokale netwerkadressen bevatten. Als het netwerk verkeer tussen laptops blokkeert of WebRTC uitschakelt, is deze modus niet beschikbaar.

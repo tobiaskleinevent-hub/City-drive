@@ -1,148 +1,163 @@
+// LAN only. Exchanging descriptions by hand keeps discovery off external services.
 function createParty(){
  const lobby=$('lobby'),status=$('netStatus'),button=$('party')
- let host=false,peer=null,channel=null,live=false,ticket=0,timeout,last=0,remote=null,rig=null,gear=-1
- let lastSent=0,pose=null,first=true,remoteShop=false,library,sequence=0,otherSeq=-1
- const aim=new V(),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
- function code(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')}
- function loadPeer(){
- if(window.Peer)return Promise.resolve()
- if(!library)library=new Promise((ok,fail)=>{
- let el=document.createElement('script')
- el.src='./peerjs.min.js'
- el.integrity='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'
- el.crossOrigin='anonymous';el.onload=ok;el.onerror=()=>{library=null;fail()}
- document.head.append(el)})
- return library}
- function ui(msg,busy){
- direct.hidden=true;manualUI("","")
- status.textContent=msg
+ const direct=$('direct'),textIn=$('directInput'),textOut=$('directOutput')
+ const aim=new V()
+ let host=false,pc=null,channel=null,live=false,last=0,remote=null,rig=null,gear=-1
+ let lastSent=0,pose=null,first=true,remoteShop=false,sequence=0,otherSeq=-1
+ let timer,session='',recovering=false,pending=false,attempt=0,awaiting=false
+ const disconnected='Geen LAN-verbinding. Controleer of de laptops op hetzelfde netwerk zitten en elkaar mogen bereiken. Wifi-isolatie kan dit blokkeren.'
+ function show(message,busy=true){
+ status.textContent=message
  $('createRoom').hidden=busy;$('stopRoom').hidden=!busy
- $('copyCode').hidden=live||!busy||!$('roomCode').textContent
  $('meet').hidden=!live||battle.active
  button.classList.toggle('linked',live)
- button.textContent=live?(host?'Duo · Host':'Duo · Gast'):busy?'Verbinden…':'Multiplayer'
+ button.textContent=live?(host?'Duo · Host':'Duo · Gast'):busy?'LAN · Code':'Multiplayer'
  document.body.classList.toggle('guest',live&&!host)
- $('battle').disabled=live&&!host||busy&&!live
+ $('battle').disabled=live?!host:busy
  $('battle').textContent=live&&!host?'Host kiest':battle.active?'Verlaat':'⚔ Battle'
  }
+ function fields(out='',prompt=''){
+ direct.hidden=!out&&!prompt
+ textOut.value=out;textOut.hidden=$('copyDirect').hidden=$('exportLAN').hidden=!out
+ textIn.value='';textIn.placeholder=prompt
+ $('importLabel').hidden=textIn.hidden=$('useDirect').hidden=!prompt
+ $('useDirect').textContent=host?'Antwoord gebruiken':'Antwoord maken'
+ }
+ function drop(){
+ clearTimeout(timer)
+ let old=pc;pc=null;channel=null
+ if(old)old.close()
+ }
  function stop(msg){
- ++ticket;clearTimeout(timeout)
- const wasLive=live
- live=false;remoteShop=false;pose=null;first=true;otherSeq=-1
+ let wasLive=live
+ live=remoteShop=recovering=pending=awaiting=false;pose=null;first=true;otherSeq=-1
+ drop()
  if(remote){remote.visible=false;remote.removeFromParent();rig.reset()}
- if(channel)channel.close()
- if(peer)peer.destroy()
- peer=channel=null
  if(wasLive&&battle.active)battle.exit()
- $('duoMessage').textContent='';$('roomCode').textContent=''
- ui(msg||'Verbinding gesloten.',false)
+ $('duoMessage').textContent='';fields();show(msg||'Verbinding gesloten.',false)
  if(msg&&!lobby.open&&!shop.open)lobby.showModal()
  }
  function send(packet){
- if(!live||!channel?.open)return
- try{channel.send(JSON.stringify(packet))}catch{stop('Verbinding verbroken. Maak een nieuwe kamer.')}
+ if(!live||channel?.readyState!=='open'||recovering)return
+ try{channel.send(JSON.stringify(packet))}catch{recover(pc)}
  }
- function enter(conn,token){
- if(channel||token!==ticket){conn.close();return}
- channel=conn
- conn.on('open',()=>{
- if(token!==ticket)return
- clearTimeout(timeout)
+ function recover(conn){
+ if(conn!==pc||!live||recovering)return
+ recovering=true;clearTimeout(timer)
+ $('duoMessage').textContent='LAN onderbroken · opnieuw verbinden…'
+ timer=setTimeout(()=>{if(pc===conn&&recovering)stop(disconnected)},12000)
+ }
+ function connected(conn,dc){
+ if(pc!==conn||channel!==dc||dc.readyState!=='open')return
+ clearTimeout(timer);recovering=false;last=performance.now();lastSent=0
+ if(!live){
  if(!remote){remote=new T.Group();rig=createKnight(remote);rig.equip(0)}
- live=true;last=performance.now();lastSent=0;remote.visible=false;rig.reset()
- $('roomCode').textContent=''
- ui(host?'Verbonden. Jij start en stopt Battle.':'Verbonden. Je host bestuurt Battle.',true)
- lobby.close();sync(true)
- })
- conn.on('data',data=>{if(token===ticket&&live)receive(data)})
- conn.on('close',()=>{if(token===ticket)stop('Je medespeler heeft de kamer verlaten.')})
- conn.on('error',()=>{if(token===ticket)stop('Verbinding mislukt. Probeer een ander netwerk.')})
+ live=true;remote.visible=false;rig.reset();fields()
+ show(host?'Verbonden via LAN. Jij start en stopt Battle.':'Verbonden via LAN. De host bestuurt Battle.')
+ lobby.close()}
+ sync(true)
  }
- async function start(owner){
- let id=owner?code():$('code').value.trim().toUpperCase()
- if(!/^[A-HJ-NP-Z2-9]{8}$/.test(id)){status.textContent='Vul de 8 tekens van de code in.';return}
- host=owner
- let token=++ticket
- ui('Verbinden…',true)
- function fail(reason){if(token===ticket)stop(reason)}
- timeout=setTimeout(()=>fail('Geen verbinding. Controleer je netwerk en probeer opnieuw.'),24000)
- try{
- await loadPeer()
- if(token!==ticket)return
- let address='vespervale18-'+id
- peer=new Peer(owner?address:'vvguest-'+code()+code(),{secure:true,debug:0})
- peer.on('error',err=>{if(!live)fail(err.type==='peer-unavailable'?'Kamer niet gevonden. Controleer de code.':'Verbinden mislukt. Probeer opnieuw.')})
- peer.on('disconnected',()=>{if(!live)fail('De verbindingsdienst is niet bereikbaar.')})
- peer.on('connection',conn=>{
- if(!owner||channel||!/^vvguest-[A-Z2-9]{16}$/.test(conn.peer)){conn.close();return}
- enter(conn,token)
- clearTimeout(timeout);timeout=setTimeout(()=>fail('Je vriend kon niet verbinden.'),24000)
- })
- peer.on('open',()=>{
- if(token!==ticket)return
- if(owner){
- clearTimeout(timeout);$('roomCode').textContent=id
- ui('Deel de code met je vriend. Wachten op speler 2…',true)
- }else enter(peer.connect(address,{reliable:true,serialization:'raw'}),token)
- })
- }catch{fail('PeerJS kon niet laden. Controleer je internetverbinding.')}
+ function attach(conn,dc){
+ if(pc!==conn||dc.label!=='vespervale19'){dc.close();return}
+ if(channel&&channel.readyState==='open'){dc.close();return}
+ channel=dc
+ dc.onmessage=e=>{if(pc===conn&&channel===dc&&live)receive(e.data)}
+ dc.onopen=()=>connected(conn,dc)
+ dc.onclose=()=>{
+ if(pc!==conn||channel!==dc)return
+ if(!live){stop(disconnected);return}
+ recover(conn)
+ // A closed channel can be recreated while the peer connection survives.
+ if(host&&conn.connectionState==='connected'){
+ try{attach(conn,conn.createDataChannel('vespervale19'))}catch{}}
  }
- // Optional exchange of two WebRTC descriptions, without a room service.
- const direct=$('direct'),textIn=$('directInput'),textOut=$('directOutput')
- function manualUI(output,prompt){
- textOut.value=output;textOut.hidden=$('copyDirect').hidden=!output
- textIn.value='';textIn.placeholder=prompt;textIn.hidden=$('useDirect').hidden=!prompt
+ if(dc.readyState==='open')connected(conn,dc)
  }
- function localDescription(pc){
+ function gather(conn){
  return new Promise(resolve=>{
- function ready(){clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);resolve()}
- function check(){if(pc.iceGatheringState==='complete')ready()}
- let timer=setTimeout(ready,5500)
- pc.addEventListener('icegatheringstatechange',check);check()
+ function ready(){clearTimeout(limit);conn.removeEventListener('icegatheringstatechange',check);resolve()}
+ function check(){if(conn.iceGatheringState==='complete'||conn.signalingState==='closed')ready()}
+ const limit=setTimeout(ready,7500)
+ conn.addEventListener('icegatheringstatechange',check);check()
  })}
- function decode(input,owner){
- let code=input.replace(/\s/g,'')
- if(code.length>18000||!code.startsWith(owner?'VV18A-':'VV18H-'))throw Error()
- let sdp=atob(code.slice(6))
- if(!sdp.startsWith('v=0')||!sdp.includes('m=application')||/m=(audio|video)/.test(sdp))throw Error()
- return {type:owner?'answer':'offer',sdp}
+ function decode(raw,answer){
+ const m=/^VV19([HA])-([a-f0-9]{16})-([A-Za-z0-9+/]+=*)$/.exec(raw.replace(/\s/g,''))
+ if(!m||m[1]!== (answer?'A':'H')||m[3].length>30000)throw Error('Gebruik de volledige '+(answer?'antwoordcode':'uitnodiging')+' van versie 19.')
+ if(answer&&m[2]!==session)throw Error('Dit antwoord hoort bij een andere uitnodiging.')
+ const sdp=atob(m[3])
+ if(!sdp.startsWith('v=0')||!/^m=application /m.test(sdp)||/^m=(?!application )/m.test(sdp)||!/^a=candidate:.* typ host\b/m.test(sdp))throw Error('Geen bruikbaar LAN-adres in deze code.')
+ if(!answer)session=m[2]
+ return {type:answer?'answer':'offer',sdp}
  }
- async function manual(input){
- let token=ticket
+ function deadline(conn,ms){
+ clearTimeout(timer)
+ timer=setTimeout(()=>{if(pc===conn&&!live)stop(disconnected)},ms)
+ }
+ async function start(offer){
+ host=!offer;attempt=0
+ if(host)session=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(!window.RTCPeerConnection){stop('WebRTC is niet beschikbaar in deze browser.');return}
+ while(attempt++<2){
+ fields();show(attempt===1?'LAN-adressen zoeken…':'Nog geen LAN-adres. Tweede poging…')
+ let conn
  try{
- if(peer){
- if(!host||!peer.pc)return
- await peer.pc.setRemoteDescription(decode(input,true))
- status.textContent='Direct verbinden…'
- timeout=setTimeout(()=>{if(ticket===token&&!live)stop('Geen directe verbinding mogelijk.')},22000)
- return}
- host=!input
- let offer=host?null:decode(input,false)
- token=++ticket
- ui('Verbindingscode maken…',true);direct.hidden=false;manualUI('','')
- const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
- peer={pc,destroy:()=>pc.close()}
- const attach=dc=>{
- if(token!==ticket||channel){dc.close();return}
- enter({dataChannel:dc,get open(){return dc.readyState==='open'},
- send:s=>dc.send(s),close:()=>dc.close(),on:(event,fn)=>dc.addEventListener(event==='data'?'message':event,e=>fn(event==='data'?e.data:e))},token)
+ conn=pc=new RTCPeerConnection({iceServers:[]})
+ conn.onconnectionstatechange=()=>{
+ if(pc!==conn)return
+ if(conn.connectionState==='failed')stop(disconnected)
+ else if(conn.connectionState==='disconnected')recover(conn)
+ else if(conn.connectionState==='connected'&&recovering)connected(conn,channel)
  }
- pc.onconnectionstatechange=()=>{if(token===ticket&&pc.connectionState==='failed')stop('Direct verbinden mislukt. Probeer de gewone kamer.')}
- if(host)attach(pc.createDataChannel('vespervale'))
- else{pc.ondatachannel=e=>attach(e.channel);await pc.setRemoteDescription(offer)}
- await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer())
- await localDescription(pc)
- if(token!==ticket||live)return
- manualUI((host?'VV18H-':'VV18A-')+btoa(pc.localDescription.sdp),host?'Plak de antwoordcode':'')
- status.textContent=host?'Stuur de lange code naar je vriend en plak diens antwoord hieronder.':'Stuur je antwoordcode naar de host. Laat dit scherm open.'
- }catch{if(token===ticket)stop('Ongeldige code of verbinding mislukt. Begin opnieuw.')}
+ if(host)attach(conn,conn.createDataChannel('vespervale19'))
+ else{conn.ondatachannel=e=>attach(conn,e.channel);await conn.setRemoteDescription(offer)}
+ await conn.setLocalDescription(host?await conn.createOffer():await conn.createAnswer())
+ await gather(conn)
+ if(pc!==conn||live)return
+ let sdp=conn.localDescription.sdp
+ if(!/^a=candidate:.* typ host\b/m.test(sdp)){
+ drop()
+ if(attempt<2)continue
+ stop('Geen lokaal WebRTC-adres gevonden na twee pogingen. Controleer je wifi en of de browser lokaal verkeer toestaat.');return}
+ let out='VV19'+(host?'H':'A')+'-'+session+'-'+btoa(sdp)
+ fields(out,host?'Plak hier de antwoordcode':'')
+ show(host?'1 · Deel je uitnodiging. Plak daarna het antwoord van je vriend.':'2 · Stuur je antwoord terug. Laat dit venster open tot de host het gebruikt.')
+ awaiting=host;deadline(conn,240000);return
+ }catch{
+ if(conn&&conn!==pc)return
+ stop('LAN kon niet starten. Controleer of WebRTC beschikbaar is en maak een nieuwe uitnodiging.');return}
+ }}
+ async function use(){
+ if(pending||live)return
+ let data
+ try{data=decode(textIn.value,host)}catch(e){status.textContent=e.name==='Error'?e.message:'De code is onvolledig.';return}
+ if(!host){await start(data);return}
+ if(!pc||!awaiting)return
+ let conn=pc
+ pending=true
+ try{
+ await conn.setRemoteDescription(data)
+ if(pc!==conn||live)return
+ awaiting=false;fields();show('3 · Laptops verbinden…');deadline(conn,25000)
+ }catch{if(pc===conn)status.textContent='Dit antwoord kon niet worden verwerkt. Controleer de code.'}
+ finally{pending=false}
  }
- $('directHost').onclick=()=>manual('')
- $('directJoin').onclick=()=>{
- $('createRoom').hidden=true;direct.hidden=false;$('stopRoom').hidden=false
- manualUI('','Plak de uitnodiging');status.textContent='Plak de lange code van de host.'}
- $('useDirect').onclick=()=>{if(textIn.value.trim())manual(textIn.value.trim())}
- $('copyDirect').onclick=async()=>{textOut.select();try{await navigator.clipboard.writeText(textOut.value)}catch{status.textContent='Kopieer de geselecteerde tekst handmatig.'}}
+ $('directHost').onclick=()=>start(null)
+ $('directJoin').onclick=()=>{host=false;fields('','Plak de uitnodiging van de host');show('Plak de code of open het bestand van de host.')}
+ $('useDirect').onclick=use
+ $('copyDirect').onclick=async()=>{textOut.select();try{await navigator.clipboard.writeText(textOut.value);status.textContent=host?'Uitnodiging gekopieerd. Wacht op de antwoordcode.':'Antwoord gekopieerd. Stuur dit naar de host.'}catch{status.textContent='Kopieer de geselecteerde tekst handmatig.'}}
+ $('exportLAN').onclick=()=>{
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([textOut.value],{type:'text/plain'}))
+ link.download=host?'Vespervale-uitnodiging.txt':'Vespervale-antwoord.txt'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+ }
+ $('importLAN').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ if(file.size>32000){status.textContent='Kies een klein Vespervale-codebestand.';return}
+ try{textIn.value=await file.text();await use()}catch{status.textContent='Bestand niet leesbaar.'}
+ }
  function meet(){
  if(!pose||battle.active)return
  if(free)toggle()
@@ -155,6 +170,7 @@ function createParty(){
  let m
  try{m=JSON.parse(data)}catch{return}
  if(!m||typeof m!=='object')return
+ if(m.bye===true){stop('Je medespeler is vertrokken.');return}
  if(m.drink===0||m.drink===1){if(host&&battle.active)battle.partnerDrink(m.drink);return}
  let p=m.p
  if(!Array.isArray(p)||p.length!==9||!p.every(Number.isFinite)||Math.abs(p[0])>200||Math.abs(p[1])>120||Math.abs(p[2])>450||Math.abs(p[3])>1e6||!Number.isInteger(p[7])||p[7]<0||p[7]>3)return
@@ -177,13 +193,13 @@ function createParty(){
  function sync(force=false){
  if(!live)return
  let now=performance.now()
- if(now-last>25000){stop('Verbinding verloren. Maak een nieuwe kamer.');return}
- if(!force&&(now-lastSent<50||channel.dataChannel?.bufferedAmount>32000))return
+ if(now-last>45000){stop('Verbinding verloren. Maak een nieuwe kamer.');return}
+ if(!force&&(now-lastSent<50||channel?.bufferedAmount>32000))return
  lastSent=now
  send({p:[...hero.position.toArray(),hero.rotation.y,phase,stride,+running,shop.weapon,sequence],shop:shop.open,arena:battle.active?(host?battle.snapshot():true):null})
  }
  function update(dt){
- if(!live)return
+ if(!live||recovering)return
  sync()
  if(!live)return
  $('duoMessage').textContent=remoteShop?'Je medespeler winkelt · pauze':''
@@ -197,10 +213,9 @@ function createParty(){
  rig(dt,t,pose[4]%tau,T.MathUtils.clamp(pose[5],0,1),pose[6]===1)
  }
  button.onclick=()=>{if(!atlas.hidden)return;keys={};dx=dz=0;stick=look=null;knob.style.transform='';$('meet').hidden=!live||battle.active;lobby.showModal()}
- $('hostRoom').onclick=()=>start(true);$('joinRoom').onclick=()=>start(false)
- $('closeLobby').onclick=()=>lobby.close();$('stopRoom').onclick=()=>stop()
+ $('closeLobby').onclick=()=>lobby.close();$('stopRoom').onclick=()=>{send({bye:true});stop()}
  $('meet').onclick=()=>{meet();lobby.close()}
- $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText($('roomCode').textContent);status.textContent='Code gekopieerd. Wachten op speler 2…'}catch{status.textContent='Selecteer de code en kopieer hem handmatig.'}}
- window.addEventListener('pagehide',()=>{if(peer)stop()})
- return {update,send,attack(){if(live){sequence++;sync(true)}},get guest(){return live&&!host},get active(){return live},get open(){return lobby.open},get paused(){return live&&remoteShop},get partner(){return live&&remote?.visible&&remote.parent===battle.world?remote:null}}
+ window.addEventListener('pagehide',()=>{if(pc){send({bye:true});stop()}})
+ return {update,send,attack(){if(live){sequence++;sync(true)}},get guest(){return live&&!host},get active(){return live},get open(){return lobby.open},get paused(){return live&&(remoteShop||recovering)},get partner(){return live&&remote?.visible&&remote.parent===battle.world?remote:null}}
 }
+
