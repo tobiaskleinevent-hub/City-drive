@@ -1,5 +1,6 @@
 // The rig faces local -Z. Limb length, stride and terrain are in world units.
 function createKnight(root){
+ const companion=root!==hero
  const blue=0x17203d,leather=0x502c2a,red=0x9e1534,trim=0xefbc68,plate=0x98a9c7,bright=0xd6e0ed,dark=0x38435e
  const pelvis=group(root,0,1.016),chest=group(pelvis,0,.115),neck=group(chest,0,.55,-.024)
  const legs=[],arms=[],eyes=[]
@@ -267,7 +268,7 @@ function createKnight(root){
  trail.visible=false
  if(!contact&&age>.29&&age<.46){
  sword.updateWorldMatrix(true,false)
- bolts.fire(point.set(0,0,cast?-1.29:-.7).applyMatrix4(sword.matrixWorld));contact=true}
+ bolts.fire(point.set(0,0,cast?-1.29:-.7).applyMatrix4(sword.matrixWorld),root,gear);contact=true}
  return
  }
  chest.rotation.y+=power*(thrust?.45*action-.09:1.04*action-.45)
@@ -284,7 +285,7 @@ function createKnight(root){
  sword.updateWorldMatrix(true,false)
  point.set(0,0,gear===1?-1.74:-1.36).applyMatrix4(sword.matrixWorld)
  base.set(0,0,-.35).applyMatrix4(sword.matrixWorld)
- if(!contact&&age>.29&&age<.46)contact=strikeTarget(base,point,thrust)
+ if(!contact&&age>.29&&age<.46)contact=companion?(battle.active&&battle.strike(thrust,root,gear)):strikeTarget(base,point,thrust)
  root.worldToLocal(point);root.worldToLocal(base)
  trace.array.copyWithin(6,0,54)
  trace.setXYZ(0,point.x,point.y,point.z);trace.setXYZ(1,base.x,base.y,base.z)
@@ -304,7 +305,7 @@ function createKnight(root){
  // Embroidered cloth. The UVs stay attached to the folds as the hem trails.
  const weave=canvas(512,(g,n)=>{
  let grad=g.createLinearGradient(0,0,n,n)
- grad.addColorStop(0,'#651335');grad.addColorStop(.5,'#bc1738');grad.addColorStop(1,'#720c2e')
+ if(companion){grad.addColorStop(0,'#112651');grad.addColorStop(.5,'#1382a1');grad.addColorStop(1,'#132961')}else{grad.addColorStop(0,'#651335');grad.addColorStop(.5,'#bc1738');grad.addColorStop(1,'#720c2e')}
  g.fillStyle=grad;g.fillRect(0,0,n,n)
  g.strokeStyle='#ffcb70';g.fillStyle='#ffda82'
  for(let i of [12,22]){g.lineWidth=i===12?6:2;g.strokeRect(i,i,n-2*i,n-2*i)}

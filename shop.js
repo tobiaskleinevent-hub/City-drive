@@ -110,8 +110,8 @@ function createBolts(){
  }
  function location(o){return o.p?aim.copy(o.p).addScaledVector(upAxis,1.18):aim.set(o.x,ground(o.x,o.z)+1.16,o.z)}
  const upAxis=new V(0,1,0)
- function fire(origin){
- let target=null,best=Infinity,kind=shop.weapon
+ function fire(origin,hero,weapon){
+ let target=null,best=Infinity,kind=weapon
  for(let o of battle.active?battle.living():targets){
  let v=offset.subVectors(location(o),hero.position),distance=Math.hypot(v.x,v.z)
  if(distance>21||distance>best||-v.x*sin(hero.rotation.y)-v.z*cos(hero.rotation.y)<distance*.56)continue

@@ -162,6 +162,7 @@ function createBattle(){
  hud()
  }
  function restart(){
+ round++
  strength=0;resetControl();hp=100;kills=wave=0;bag=[];immune=0;toast=0
  panel.hidden=true;player.set(0,0,6);yaw=hero.rotation.y=0;pitch=-.12
  $('reward').textContent='';spawn()
@@ -191,11 +192,13 @@ function createBattle(){
  }
  function drink(i){
  if(!saved||!hp||shop.open||(!i&&hp>=100)||(i&&strength>0)||!shop.consume(i))return
+ if(party.guest)party.send({drink:i})
  if(i){strength=20;notice('Dubbele schade · 20 s')}
  else{notice('+'+Math.min(40,100-hp)+' HP');hp=Math.min(100,hp+40)}
  hud()
  }
  function damage(o,n){
+ if(party.guest)return false
  if(!hp||!o.hp||!foes.includes(o))return false
  o.hp=Math.max(0,o.hp-n);o.flashTime=.23
  if(o.hp)return false
@@ -203,13 +206,15 @@ function createBattle(){
  kills++;shop.earn();hud();notice('+5 Dragonbreaths')
  return true
  }
- function strike(stab){
+ function strike(stab,actor=hero,weapon=shop.weapon){
+ if(party.guest)return true
+ const player=actor.position
  if(!hp)return false
- let hit=false,reward=0,spear=shop.weapon===1
+ let hit=false,reward=0,spear=weapon===1
  for(let o of foes){
  if(o.hp<=0)continue
  let x=o.p.x-player.x,z=o.p.z-player.z,d=Math.hypot(x,z)
- let front=-(sin(hero.rotation.y)*x+cos(hero.rotation.y)*z)
+ let front=-(sin(actor.rotation.y)*x+cos(actor.rotation.y)*z)
  if(d>(spear?(stab?3.9:3.18):(stab?2.77:2.24))||front<d*(stab?.81:.27))continue
  if(damage(o,(spear?(stab?46:32):(stab?34:22))*(strength>0?2:1)))reward+=5
  hit=true
@@ -225,7 +230,7 @@ function createBattle(){
  s.ball.material.color.set(o.color);s.ball.visible=true;s.damage=o.damage
  }
  const up=new V(0,1,0),temp=new V(),screenPos=new V()
- function begin(o){
+ function begin(o,player){
  o.mode='warn';o.timer=o.wind
  o.aim.copy(player);o.dir.subVectors(player,o.p).normalize()
  if(o.id===2)o.aim.copy(o.p)
@@ -237,11 +242,13 @@ function createBattle(){
  function recover(o){
  o.mode='seek';o.timer=o.cool;o.zone.visible=o.warn.visible=false}
  function act(o,dt){
+ let other=party.partner?.position
+ let player=other&&other.distanceTo(o.p)<hero.position.distanceTo(o.p)?other:hero.position
  let d=o.p.distanceTo(player),id=o.id
  o.timer-=dt
  if(o.mode==='seek'){
  o.root.rotation.y=Math.atan2(player.x-o.p.x,player.z-o.p.z)
- if(d<o.range&&o.timer<=0)begin(o)
+ if(d<o.range&&o.timer<=0)begin(o,player)
  else if(d>(id===1||id===5?4.7:1.32))o.p.addScaledVector(temp.subVectors(player,o.p).normalize(),dt*o.speed)
  }else if(o.mode==='warn'){
  o.zone.material.opacity=.13+.22*(1-o.timer/o.wind)
@@ -267,10 +274,13 @@ function createBattle(){
  temp.subVectors(o.p,other)
  if(temp.length()<min){if(!temp.lengthSq())temp.x=1;o.p.copy(other).add(temp.setLength(min))}}
  o.p.clampLength(0,12.25)}
+ drawEnemy(o,dt,id)
+ }
+ function drawEnemy(o,dt,id){
  let wind=o.mode==='warn'
  o.flashTime=Math.max(0,o.flashTime-dt)
  o.flash.material.opacity=o.flashTime*4+(wind?.39+.21*sin(t*21):0)
- o.body.position.y=.065*sin(5*t+id)+(o.mode==='leap'?.68*sin(P*o.timer/.32):0)
+ o.body.position.y=party.guest?o.networkY:.065*sin(5*t+id)+(o.mode==='leap'?.68*sin(P*o.timer/.32):0)
  o.body.rotation.x=wind?-.28:o.flashTime*1.6
  o.body.rotation.z=.052*sin(t*4+id)
  o.limbs.forEach((m,j)=>m.rotation.z=(j?1:-1)*sin(t*(id===3?9:4))*.46)
@@ -298,18 +308,66 @@ function createBattle(){
  immune=Math.max(0,immune-dt)
  $('hurt').style.opacity=Math.max(0,immune*2-.25)
  if((toast-=dt)<=0)$('reward').textContent=''
+ if(party.guest){for(let o of foes)if(o.hp)drawEnemy(o,dt,o.id);return}
  for(let o of foes){
  if(o.hp)act(o,dt)
  else if(o.death>0){o.death-=dt;o.root.scale.setScalar(Math.max(.001,o.death/.48));o.root.visible=o.death>0}}
  for(let s of shots)if(s.ball.visible){
  let p=s.ball.position;p.addScaledVector(s.dir,dt)
- if(Math.hypot(p.x-player.x,p.z-player.z)<.62){hurt(s.damage);s.ball.visible=false}
+ if(Math.hypot(p.x-player.x,p.z-player.z)<.62||party.partner&&Math.hypot(p.x-party.partner.position.x,p.z-party.partner.position.z)<.62){hurt(s.damage);s.ball.visible=false}
  if(Math.hypot(p.x,p.z)>13.2)s.ball.visible=false}
  if(hp&&foes.every(o=>!o.hp)){
  if(!wait){wait=2;for(let s of shots)s.ball.visible=false}
  wait-=dt
  if(wait<=0){hp=Math.min(100,hp+15);spawn();notice('Golf '+wave)}
  }}
- return {world,tick,strike,damage,drink,refresh:hud,living:()=>foes.filter(o=>o.hp),get multiplier(){return strength>0?2:1},get active(){return !!saved},get dead(){return !!saved&&!hp}}
+ // Only the host advances enemies. Both players share life and kills.
+ let round=0,receivedRound=-1
+ function snapshot(){
+ return {round,hp,kills,wave,strength,immune,foes:foes.map(o=>[o.id,o.hp,o.p.x,o.p.z,o.root.rotation.y,o.mode,o.body.position.y,o.aim.x,o.aim.z,o.warn.scale.x,o.zone.material.opacity,o.flashTime]),
+ shots:shots.filter(s=>s.ball.visible).map(s=>[s.ball.position.x,s.ball.position.z,s.ball.material.color.getHex()])}
+ }
+ function receive(s){
+ if(!s){if(saved)toggleBattle();receivedRound=-1;return}
+ if(!Array.isArray(s.foes)||s.foes.length!==2||!Array.isArray(s.shots)||s.shots.length>12||
+ ![s.hp,s.wave,s.kills,s.round,s.strength,s.immune].every(Number.isFinite)||s.hp<0||s.hp>100||
+ !Number.isSafeInteger(s.kills)||s.kills<0||s.kills>2*s.wave||
+ s.shots.some(a=>!Array.isArray(a)||a.length!==3||!a.every(Number.isFinite))||
+ s.foes.some(a=>!Array.isArray(a)||a.length!==12||!Number.isInteger(a[0])||a[0]<0||a[0]>5||!a.every((v,i)=>i===5?typeof v==='string':Number.isFinite(v))))return
+ if(!saved)toggleBattle()
+ if(receivedRound!==s.round){
+ receivedRound=s.round;restart();player.x=1.6
+ }
+ if(s.wave!==wave||foes.some((o,i)=>o.id!==s.foes[i][0])){
+ clear();foes=s.foes.map(a=>pool[a[0]])
+ for(let o of foes){o.root.scale.setScalar(1);o.root.visible=true}
+ }
+ let earned=s.kills-kills
+ if(earned>0&&earned<=2){
+ for(let j=0;j<earned;j++)shop.earn()
+ notice('+'+5*earned+' Dragonbreaths')}
+ hp=s.hp;wave=s.wave;kills=s.kills;strength=s.strength;immune=s.immune
+ for(let [i,o] of foes.entries()){
+ let [,life,x,z,rotation,mode,y,u,v,r,opacity,flash]=s.foes[i]
+ o.hp=life;o.mode=mode;o.root.visible=life>0;o.p.set(x,0,z);o.root.rotation.y=rotation
+ o.networkY=y;o.flashTime=flash
+ if(!life)o.label.hidden=true
+ for(let m of [o.zone,o.warn]){
+ m.visible=life>0&&['warn','pool','leap'].includes(mode);m.position.set(u,m.position.y,v);m.scale.setScalar(r)}
+ o.zone.material.opacity=opacity
+ }
+ shots.forEach(({ball},i)=>{
+ let a=s.shots[i];ball.visible=!!a
+ if(a){ball.position.set(a[0],1.18,a[1]);ball.material.color.setHex(a[2])}})
+ if(!hp){panel.hidden=false;$('score').textContent='Golf '+wave+' · '+kills+' kills · Wacht op je host'}
+ hud()
+ }
+ function partnerDrink(i){
+ if(!hp)return
+ if(i===1)strength=20
+ else hp=Math.min(100,hp+40)
+ hud()
+ }
+ return {world,tick,strike,snapshot,receive,partnerDrink,exit(){if(saved)toggleBattle();receivedRound=-1},damage,drink,refresh:hud,living:()=>foes.filter(o=>o.hp),get multiplier(){return strength>0?2:1},get active(){return !!saved},get dead(){return !!saved&&!hp}}
 }
 

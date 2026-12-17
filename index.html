@@ -81,7 +81,42 @@ body:not(.duel) #battle{left:calc(50% - 55px);width:98px;transform:translateX(-5
  body:not(.duel) #battle{right:13px;top:68px;left:auto;transform:none}
  .duel #strike{bottom:83px}#vials{bottom:16px}}
 @media(max-width:370px){.item{grid-template-columns:34px 1fr auto;gap:6px}.item svg{width:33px}.item button{width:72px;font-size:12px}.item strong{font-size:14px}}
+.guest #again,.guest #leave{display:none}
+#party{position:fixed;z-index:7;top:calc(max(16px,env(safe-area-inset-top)) + 137px);left:50%;transform:translateX(-50%);width:124px;height:32px;font:bold 14px Georgia;border-radius:20px;background:#1a213fdf}
+#party.linked{color:#8dfce3}
+.clean #party,body:has(#atlas:not([hidden])) #party,.duel #party:not(.linked){display:none}
+.duel #party.linked{left:auto;right:13px;top:94px;transform:none;width:78px;font-size:12px}
+#lobby{color:#fff3dc;background:linear-gradient(150deg,#37204d,#100e24 70%);padding:19px;border:1px solid #d5ab73;border-radius:19px;width:min(355px,81vw);font:15px/1.45 system-ui;max-height:80dvh}
+#lobby::backdrop{background:#07021ecc}
+#lobby,#lobby *{touch-action:pan-y}
+#lobby h2{font:24px Georgia;margin:5px 0 16px}
+#lobby button:not(#closeLobby),#code{box-sizing:border-box;width:100%;border-radius:11px;font:bold 15px Georgia;margin:4px 0;height:41px}
+#closeLobby{float:right}
+#code{user-select:text;-webkit-user-select:text;background:#0d0a1f;border:1px solid #81739b;text-align:center;color:#fff;letter-spacing:3px;text-transform:uppercase;font:18px monospace}
+#direct textarea{width:100%;height:64px;box-sizing:border-box;font:12px monospace;background:#160e24;color:#eef;border:1px solid #ac8ac2;border-radius:8px;user-select:text;-webkit-user-select:text}
+#lobby details{margin-top:12px}#lobby summary{cursor:pointer}
+#lobby small{display:block;color:#d9c9e8;margin:12px 0;font-size:12px}
+#roomCode{font:bold 23px monospace;letter-spacing:3px;user-select:all;-webkit-user-select:all;text-align:center;color:#94ffe4}
+#netStatus{margin:12px auto;color:#ffdd91}
+#duoMessage{position:fixed;left:50%;transform:translateX(-50%);bottom:31%;pointer-events:none;z-index:8;background:#100b24dd;padding:8px 13px;border-radius:12px;max-width:85vw;text-align:center}
+#duoMessage:empty{display:none}
+@media(max-height:500px){body:not(.duel) #party{top:63px;left:14px;transform:none;width:116px}}
 </style>
+<button id="party">Multiplayer</button><div id="duoMessage" role="status"></div>
+<dialog id="lobby" aria-labelledby="lobbyTitle">
+<button id="closeLobby" aria-label="Sluiten">×</button><h2 id="lobbyTitle">Samen spelen</h2>
+<div id="createRoom"><button id="hostRoom">Kamer maken</button><small>Of vul de kamercode van je vriend in.</small>
+<input id="code" maxlength="10" placeholder="Kamercode" aria-label="Kamercode" autocomplete="off" spellcheck="false"><button id="joinRoom">Meedoen</button>
+<details><summary>Direct verbinden zonder kamerdienst</summary>
+<small>Gebruik dit als de korte code niet werkt. Jullie wisselen twee lange codes uit.</small>
+<button id="directHost">Uitnodiging maken</button><button id="directJoin">Uitnodiging ontvangen</button></details></div>
+<div id="direct" hidden><textarea readonly id="directOutput" aria-label="Mijn verbindingscode"></textarea><button id="copyDirect">Kopieer lange code</button><textarea id="directInput" maxlength="18000" aria-label="Code van je vriend"></textarea><button id="useDirect">Code gebruiken</button></div>
+<div id="roomCode"></div><button hidden id="copyCode">Kopieer code</button>
+<div id="netStatus" role="status">Twee spelers · gratis</div>
+<button hidden id="meet">Naar mijn medespeler</button><button hidden id="stopRoom">Verbinding verbreken</button>
+<small>De host start Battle. Jullie delen HP, allebei verdienen jullie Dragonbreaths. Houd het spel open. Deel je code alleen met iemand die je kent. Bij een directe verbinding kan je medespeler je IP-adres zien. PeerJS helpt de verbinding opzetten.</small>
+</dialog>
+
 <button id="shop">✧ Shop</button>
 <dialog id="store" aria-labelledby="shopTitle">
 <header><h2 id="shopTitle">De Sterrensmid</h2><div id="balance"></div><button id="closeShop" aria-label="Sluiten">×</button></header>
@@ -99,4 +134,4 @@ body:not(.duel) #battle{left:calc(50% - 55px);width:98px;transform:translateX(-5
 <button id="strike" title="Tik om te zwaaien, dubbeltik voor een steek" aria-label="Zwaai of dubbeltik voor een steek"><svg viewBox="0 0 40 40" width="38" height="38" stroke="#ffe0a2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path fill="#b9eaff" d="M12 24L28 6 36 4 34 12 16 28Z"/><path d="M13 27L6 34M8 21L19 32M5 32L8 35M17 23L32 8" fill="none"/></svg></button><button id="map" aria-label="Wereldkaart" title="Wereldkaart (M)" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button><canvas id="atlas" hidden width="720" height="1080"></canvas><button id="eye" title="Verberg bediening. Tik om terug te keren" aria-label="Bediening verbergen"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="1.45"><path d="M2 12Q12 -1 22 12Q12 25 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button><div id="music"><button id="sound" aria-label="Muziek aan of uit">♫  Uit</button><label title="Eigen muziek kiezen" aria-label="Eigen muziek kiezen">＋<input hidden type="file" id="song" accept="audio/*"></label></div><button id="mode">✧  Freecam</button>
 <nav><button id="prev" aria-label="Vorige">‹</button><button id="name" title="Terug naar startpunt"></button><button id="next" aria-label="Volgende">›</button></nav>
 <div id="pad"><i></i></div><aside><button id="up" aria-label="Stijgen">↑</button><button id="down" aria-label="Dalen">↓</button></aside><div id="tip">WASD · 2× W of Shift sprint · E zwaai · 2× E steek · F freecam · Q/E hoogte · H interface</div>
-<script src="three.js"></script><script src="night.js?v=13"></script><script src="knight.js?v=17"></script><script src="terrain.js?v=13"></script><script src="battle.js?v=17"></script><script src="shop.js?v=17"></script><script src="vale.js?v=17"></script><script src="music.js?v=3"></script></html>
+<script src="three.js"></script><script src="night.js?v=13"></script><script src="knight.js?v=18"></script><script src="terrain.js?v=13"></script><script src="battle.js?v=18"></script><script src="shop.js?v=18"></script><script src="party.js?v=18"></script><script src="vale.js?v=18"></script><script src="music.js?v=3"></script></html>
