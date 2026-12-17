@@ -1,4 +1,4 @@
-// Two independent pairing modes share the same gameplay messages.
+// Three independent pairing modes share the same gameplay messages.
 function createParty(){
  const lobby=$('lobby'),status=$('netStatus'),button=$('party')
  const direct=$('direct'),textIn=$('directInput'),textOut=$('directOutput')
@@ -29,12 +29,54 @@ function createParty(){
  stop(reason)
  $('lanChoice').open=false
  }
+ // The deployed Worker opens this page with its own hostname.
+ const server=new URLSearchParams(location.search).get('duo')
+ const online=server!==null
+ if(online){
+ $('modeInfo').textContent='Gameserver · '+server+' · Deel de code alleen met je vriend.'
+ status.textContent='Online duo · één kamercode'
+ }
+ function serverRoom(owner,id,retry){
+ if(!/^[a-z0-9-]{1,63}\.[a-z0-9-]{1,63}\.workers\.dev$/.test(server)){
+ failRoom('Ongeldige serverlink. Open het spel via je gameserver.');return}
+ let socket
+ try{socket=new WebSocket('wss://'+server+'/v21/'+(owner?'host/':'join/')+id)}
+ catch{failRoom('De gameserver kon niet worden geopend.');return}
+ pc=socket
+ const current=()=>pc===socket
+ const fail=msg=>{if(current())failRoom(msg)}
+ show(owner?'Online kamer maken…':'Kamer zoeken…')
+ timer=setTimeout(()=>fail('Geen antwoord binnen 12 seconden. Controleer de serverlink en je verbinding.'),12000)
+ socket.onerror=()=>fail('Gameserver niet bereikbaar. Controleer of de server online is en spelen hier is toegestaan.')
+ socket.onclose=()=>fail(live?'Je medespeler is vertrokken of de verbinding is verbroken.':'Kamer gesloten of verlopen. Maak een nieuwe kamer.')
+ socket.onmessage=({data})=>{
+ if(!current())return
+ if(live){receive(data);return}
+ if(data==='collision'&&owner&&retry<2){drop();quick(true,retry+1);return}
+ if(data==='missing'){fail('Kamer niet gevonden. Controleer de code en of jullie dezelfde serverlink gebruiken.');return}
+ if(data==='full'){fail('Deze kamer heeft al twee spelers.');return}
+ if(data==='waiting'&&owner){
+ clearTimeout(timer);roomCode(id)
+ status.textContent='Deel de code met je vriend. Houd dit tabblad open.'
+ timer=setTimeout(()=>fail('Code verlopen. Maak een nieuwe kamer.'),600000)
+ return}
+ if(data!=='ready'){fail('Kamer niet beschikbaar. Probeer opnieuw.');return}
+ roomCode()
+ channel={
+ get readyState(){return socket.readyState===WebSocket.OPEN?'open':'closed'},
+ get bufferedAmount(){return socket.bufferedAmount},
+ send(packet){socket.send(packet)}
+ }
+ connected(socket,channel)
+ }
+ }
  async function quick(owner,retry=0){
  if(live||pc||broker)return
  const id=owner?randomId(6):codeBox.value.replace(/[\s-]/g,'').toUpperCase()
  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(id)){
  status.textContent='Vul de zes tekens in. De code bevat geen I, O, 0 of 1.'
  codeBox.focus();return}
+ if(online){host=owner;serverRoom(owner,id,retry);return}
  if(!window.RTCPeerConnection){failRoom('Deze browser ondersteunt geen WebRTC.');return}
  host=owner
  let turn=++serial
@@ -152,7 +194,7 @@ function createParty(){
  if(!live){
  if(!remote){remote=new T.Group();rig=createKnight(remote);rig.equip(0)}
  live=true;remote.visible=false;rig.reset();fields()
- show((link?'Kamer verbonden. ':'Verbonden via LAN. ')+(host?'Jij start en stopt Battle.':'De host bestuurt Battle.'))
+ show((online&&conn instanceof WebSocket?'Verbonden via gameserver. ':link?'Kamer verbonden. ':'Verbonden via LAN. ')+(host?'Jij start en stopt Battle.':'De host bestuurt Battle.'))
  lobby.close()}
  sync(true)
  }

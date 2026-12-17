@@ -1,6 +1,6 @@
 # Vespervale
 
-[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=hills13)
+[Speel Vespervale](https://tobiaskleinevent-hub.github.io/City-drive/?v=server21)
 
 Verken de wereld als ridder met een lantaarn. Loop vanaf de Maanbrug richting het kampvuur en ga westwaarts over de houten brug. De Sterrenboog brengt je terug naar het kasteel.
 
@@ -30,7 +30,7 @@ De rivier stroomt onder de houten brug bij de molen door, langs de Lampionbrug e
 
 ## Eén wereld
 
-Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=hills13#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
+Loop via de Lampionbrug langs het Leliemeer en neem de houten Sterrenbrug aan de overkant. Het pad slingert door het Dwaalwoud en loopt onder de Vlindermaan door. Houd bij de splitsing rechts aan voor Grijnsdorp of zoek het [Sterplein](https://tobiaskleinevent-hub.github.io/City-drive/?v=server21#20) bij de vijver. De zijpaden sluiten op verschillende plekken weer op elkaar aan. De acht gouden vloerplatformen zijn verwijderd.
 
 Tik op het kaartje naast Freecam of druk op M voor je positie en kijkrichting. Tik op de kaart om hem te sluiten.
 
@@ -81,11 +81,23 @@ Open de shop met B of de Shop-knop. Tijdens het winkelen pauzeert de arena. Geko
 
 Drankjes zijn eenmalig. Je saldo uit de vorige versie wordt in dezelfde browser overgenomen. Het saldo, je wapens, je keuze en de voorraad drankjes worden samen lokaal bewaard.
 
-## Multiplayer voor twee laptops · v20
+## Multiplayer voor twee laptops · v21
 
 Open dezelfde versie op beide laptops. Klik op Multiplayer → Kamer maken. Deel de zes tekens privé met één vriend. Je vriend vult ze in onder Multiplayer en kiest Meedoen. Hoofdletters en kleine letters werken allebei. Een ongebruikte kamer verloopt na tien minuten. De host houdt het tabblad open.
 
-Korte codes gebruiken de gratis openbare PeerJS Cloud voor het koppelen. PeerJS 1.5.5 wordt bij de keuze voor een kamercode lokaal geladen (MIT, peerjs.LICENSE.txt). WebRTC kan netwerkadressen delen en zo nodig een relay gebruiken. Als de kamerdienst of het netwerk niet beschikbaar is, krijg je een foutmelding. Een kamercode garandeert geen verbinding op een afgeschermd netwerk.
+Via de gewone GitHub Pages-link blijft P2P beschikbaar. Korte codes gebruiken de gratis openbare PeerJS Cloud voor het koppelen. PeerJS 1.5.5 wordt bij de keuze voor een kamercode lokaal geladen (MIT, peerjs.LICENSE.txt). WebRTC kan netwerkadressen delen en zo nodig een relay gebruiken. Als de kamerdienst of het netwerk niet beschikbaar is, krijg je een foutmelding. Een kamercode garandeert geen verbinding op een afgeschermd netwerk.
+
+### Online duo via de gameserver
+
+[Publiceer de gameserver met Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/tobiaskleinevent-hub/City-drive). Gebruik Workers Free met de meegeleverde wrangler.jsonc. De gratis dienst heeft gebruikslimieten. Publiceer één keer voor jullie allebei en gebruik een netwerk waar dit is toegestaan.
+
+1. Open allebei hetzelfde gepubliceerde workers.dev-adres. Het opent Vespervale op GitHub Pages met de servernaam in de link.
+2. Controleer bij Multiplayer of er Gameserver en dezelfde servernaam staan. Kies Kamer maken of vul de code in en kies Meedoen.
+3. Bij een onbekende of volle kamer verschijnt een melding. Zonder antwoord stopt de verbindingspoging na twaalf seconden.
+
+De server gebruikt één WebSocket per speler en heeft geen WebRTC nodig. De host berekent Battle. De server stuurt de spelstatus door en bewaart geen spelvoortgang. Deel je code privé en gebruik alleen een server die je vertrouwt. De kamer sluit als iemand vertrekt.
+
+Voor een lokale test met Node 22+ start je `npx wrangler dev --local`. Installeer voor de test `npm install --no-save ws` en voer in een tweede terminal `node check-rooms.mjs` uit.
 
 ## LAN zonder verbindingsserver
 
