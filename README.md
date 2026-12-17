@@ -81,9 +81,15 @@ Open de shop met B of de Shop-knop. Tijdens het winkelen pauzeert de arena. Geko
 
 Drankjes zijn eenmalig. Je saldo uit de vorige versie wordt in dezelfde browser overgenomen. Het saldo, je wapens, je keuze en de voorraad drankjes worden samen lokaal bewaard.
 
-## LAN voor twee laptops · v19
+## Multiplayer voor twee laptops · v20
 
-Open dezelfde versie van het spel op beide laptops. Het spel gebruikt voor multiplayer alleen een directe WebRTC-verbinding zonder kamerdienst, STUN-server of relay. De korte kamercodes uit versie 18 werken daardoor niet meer.
+Open dezelfde versie op beide laptops. Klik op Multiplayer → Kamer maken. Deel de zes tekens privé met één vriend. Je vriend vult ze in onder Multiplayer en kiest Meedoen. Hoofdletters en kleine letters werken allebei. Een ongebruikte kamer verloopt na tien minuten. De host houdt het tabblad open.
+
+Korte codes gebruiken de gratis openbare PeerJS Cloud voor het koppelen. PeerJS 1.5.5 wordt bij de keuze voor een kamercode lokaal geladen (MIT, peerjs.LICENSE.txt). WebRTC kan netwerkadressen delen en zo nodig een relay gebruiken. Als de kamerdienst of het netwerk niet beschikbaar is, krijg je een foutmelding. Een kamercode garandeert geen verbinding op een afgeschermd netwerk.
+
+## LAN zonder verbindingsserver
+
+Open op beide laptops Multiplayer → LAN zonder verbindingsserver. Deze aparte optie gebruikt WebRTC zonder kamerdienst, STUN-server of relay.
 
 1. De host kiest Multiplayer → LAN starten en deelt de uitnodiging privé als tekst of bestand.
 2. De tweede speler kiest Multiplayer → LAN meedoen, plakt de code en kiest Antwoord maken, of opent het bestand.

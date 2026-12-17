@@ -1,4 +1,4 @@
-// LAN only. Exchanging descriptions by hand keeps discovery off external services.
+// Two independent pairing modes share the same gameplay messages.
 function createParty(){
  const lobby=$('lobby'),status=$('netStatus'),button=$('party')
  const direct=$('direct'),textIn=$('directInput'),textOut=$('directOutput')
@@ -7,12 +7,107 @@ function createParty(){
  let lastSent=0,pose=null,first=true,remoteShop=false,sequence=0,otherSeq=-1
  let timer,session='',recovering=false,pending=false,attempt=0,awaiting=false
  const disconnected='Geen LAN-verbinding. Controleer of de laptops op hetzelfde netwerk zitten en elkaar mogen bereiken. Wifi-isolatie kan dit blokkeren.'
+ // A short code is an opt-in PeerJS room. LAN never loads the library.
+ let broker=null,link=null,serial=0,library=null
+ const codeBox=$('code'),room=$('roomCode'),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ const randomId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>alphabet[x%32]).join('')
+ function peerLibrary(){
+ if(window.Peer)return Promise.resolve()
+ if(!library)library=new Promise((ok,fail)=>{
+ let script=document.createElement('script')
+ script.src='./peerjs.min.js?v=1.5.5'
+ script.onload=()=>window.Peer?ok():fail()
+ script.onerror=()=>{library=null;fail()}
+ document.head.append(script)})
+ return library
+ }
+ function roomCode(value=''){
+ room.textContent=value
+ $('roomInfo').hidden=!value
+ }
+ function failRoom(reason){
+ stop(reason)
+ $('lanChoice').open=false
+ }
+ async function quick(owner,retry=0){
+ if(live||pc||broker)return
+ const id=owner?randomId(6):codeBox.value.replace(/[\s-]/g,'').toUpperCase()
+ if(!/^[A-HJ-NP-Z2-9]{6}$/.test(id)){
+ status.textContent='Vul de zes tekens in. De code bevat geen I, O, 0 of 1.'
+ codeBox.focus();return}
+ if(!window.RTCPeerConnection){failRoom('Deze browser ondersteunt geen WebRTC.');return}
+ host=owner
+ let turn=++serial
+ const current=()=>turn===serial
+ function fail(msg){if(current())failRoom(msg)}
+ function wait(ms,msg){clearTimeout(timer);timer=setTimeout(()=>fail(msg),ms)}
+ function pair(c){
+ if(!current()||link){c.close();return}
+ link=c
+ status.textContent='Kamer gevonden. Verbinding tussen de laptops maken…'
+ wait(30000,'Kamer gevonden, maar de spelverbinding is mislukt. Controleer of dit netwerk WebRTC toestaat.')
+ c.on('open',()=>{
+ if(!current()||link!==c)return
+ pc=c.peerConnection
+ channel=c.dataChannel
+ if(!pc||!channel){fail('Geen spelkanaal beschikbaar. Probeer opnieuw.');return}
+ pc.addEventListener('connectionstatechange',()=>{
+ if(!current())return
+ if(pc.connectionState==='failed')fail('Spelverbinding verloren. Maak een nieuwe kamer.')
+ if(pc.connectionState==='disconnected')recover(pc)
+ if(pc.connectionState==='connected'&&recovering)connected(pc,channel)
+ })
+ roomCode();connected(pc,channel)
+ })
+ c.on('data',data=>{if(current()&&live&&link===c)receive(data)})
+ c.on('close',()=>fail(live?'Je medespeler is vertrokken.':'De verbinding is gesloten. Maak een nieuwe kamer.'))
+ c.on('error',()=>fail('Geen verbinding met de andere laptop. Probeer opnieuw.'))
+ }
+ show('Gratis kamerdienst verbinden…')
+ wait(16000,'PeerJS is niet bereikbaar. Op hetzelfde netwerk kun je LAN proberen.')
+ try{
+ await peerLibrary()
+ if(!current())return
+ let address='vespervale20-'+id
+ const client=broker=new Peer(owner?address:'vvg20-'+randomId(16),{secure:true,debug:0})
+ client.on('error',e=>{
+ if(!current()||live)return
+ if(e.type==='unavailable-id'&&retry<2){
+ drop();quick(owner,retry+1);return}
+ if(e.type==='peer-unavailable')fail('Kamer niet gevonden. Controleer de code en laat de host het spel openhouden.')
+ else if(e.type==='webrtc')fail('De kamer is bereikbaar, maar WebRTC kon geen verbinding maken.')
+ else fail('De kamerdienst is niet bereikbaar. Probeer opnieuw of kies LAN.')
+ })
+ client.on('disconnected',()=>{if(current()&&!live)fail('Contact met de kamerdienst verloren. Probeer opnieuw.')})
+ client.on('connection',c=>{
+ if(!owner||!/^vvg20-[A-Z2-9]{16}$/.test(c.peer)){c.close();return}
+ pair(c)
+ })
+ client.on('open',()=>{
+ if(!current())return
+ if(owner){
+ roomCode(id);status.textContent='Deel deze code met je vriend. Houd dit tabblad open.'
+ wait(600000,'De code is na tien minuten verlopen. Maak een nieuwe kamer.')
+ }else{
+ status.textContent='Kamer zoeken…'
+ pair(client.connect(address,{serialization:'raw',reliable:true}))
+ }
+ })
+ }catch{fail('De kamermodule kon niet laden. Herlaad het spel.')}
+ }
+ $('hostRoom').onclick=()=>quick(true)
+ $('joinRoom').onclick=()=>quick(false)
+ codeBox.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();quick(false)}}
+ $('copyCode').onclick=async()=>{
+ let value=room.textContent
+ try{await navigator.clipboard.writeText(value);if(value===room.textContent)status.textContent='Gekopieerd. Wachten op je vriend…'}
+ catch{if(value===room.textContent)status.textContent='Selecteer de zes tekens en kopieer ze handmatig.'}}
  function show(message,busy=true){
  status.textContent=message
  $('createRoom').hidden=busy;$('stopRoom').hidden=!busy
  $('meet').hidden=!live||battle.active
  button.classList.toggle('linked',live)
- button.textContent=live?(host?'Duo · Host':'Duo · Gast'):busy?'LAN · Code':'Multiplayer'
+ button.textContent=live?(host?'Duo · Host':'Duo · Gast'):busy?'Verbinden…':'Multiplayer'
  document.body.classList.toggle('guest',live&&!host)
  $('battle').disabled=live?!host:busy
  $('battle').textContent=live&&!host?'Host kiest':battle.active?'Verlaat':'⚔ Battle'
@@ -26,8 +121,11 @@ function createParty(){
  }
  function drop(){
  clearTimeout(timer)
- let old=pc;pc=null;channel=null
- if(old)old.close()
+ ++serial;roomCode()
+ let old=pc,client=broker
+ pc=null;channel=null;broker=null;link=null
+ if(client)client.destroy()
+ else if(old)old.close()
  }
  function stop(msg){
  let wasLive=live
@@ -40,13 +138,13 @@ function createParty(){
  }
  function send(packet){
  if(!live||channel?.readyState!=='open'||recovering)return
- try{channel.send(JSON.stringify(packet))}catch{recover(pc)}
+ try{(link||channel).send(JSON.stringify(packet))}catch{recover(pc)}
  }
  function recover(conn){
  if(conn!==pc||!live||recovering)return
  recovering=true;clearTimeout(timer)
- $('duoMessage').textContent='LAN onderbroken · opnieuw verbinden…'
- timer=setTimeout(()=>{if(pc===conn&&recovering)stop(disconnected)},12000)
+ $('duoMessage').textContent='Verbinding herstellen…'
+ timer=setTimeout(()=>{if(pc===conn&&recovering)stop(link?'Spelverbinding verloren. Maak een nieuwe kamer.':disconnected)},12000)
  }
  function connected(conn,dc){
  if(pc!==conn||channel!==dc||dc.readyState!=='open')return
@@ -54,7 +152,7 @@ function createParty(){
  if(!live){
  if(!remote){remote=new T.Group();rig=createKnight(remote);rig.equip(0)}
  live=true;remote.visible=false;rig.reset();fields()
- show(host?'Verbonden via LAN. Jij start en stopt Battle.':'Verbonden via LAN. De host bestuurt Battle.')
+ show((link?'Kamer verbonden. ':'Verbonden via LAN. ')+(host?'Jij start en stopt Battle.':'De host bestuurt Battle.'))
  lobby.close()}
  sync(true)
  }
@@ -215,7 +313,7 @@ function createParty(){
  button.onclick=()=>{if(!atlas.hidden)return;keys={};dx=dz=0;stick=look=null;knob.style.transform='';$('meet').hidden=!live||battle.active;lobby.showModal()}
  $('closeLobby').onclick=()=>lobby.close();$('stopRoom').onclick=()=>{send({bye:true});stop()}
  $('meet').onclick=()=>{meet();lobby.close()}
- window.addEventListener('pagehide',()=>{if(pc){send({bye:true});stop()}})
+ window.addEventListener('pagehide',()=>{if(pc||broker){send({bye:true});stop()}})
  return {update,send,attack(){if(live){sequence++;sync(true)}},get guest(){return live&&!host},get active(){return live},get open(){return lobby.open},get paused(){return live&&(remoteShop||recovering)},get partner(){return live&&remote?.visible&&remote.parent===battle.world?remote:null}}
 }
 
